@@ -1,0 +1,10 @@
+<!doctype html><meta name="viewport" content="width=device-width"><title>Basic form</title>
+<form onsubmit="document.title='SUBMITTED';return false">
+<p><label>Full name * <input name="name" required></label></p>
+<p><label for="em">Email</label> <input id="em" type="email" required></p>
+<p><label>Phone <input type="tel"></label></p>
+<p><label>Date of birth <input type="date"></label></p>
+<p><label>Country <select><option value="">Select...</option><option>India</option><option>United States of America</option></select></label></p>
+<fieldset><legend>Are you willing to relocate?</legend><label><input type="radio" name="r" value="y"> Yes</label> <label><input type="radio" name="r" value="n"> No</label></fieldset>
+<p><label>Why do you want this job? <textarea></textarea></label></p>
+<button>Submit</button></form>
