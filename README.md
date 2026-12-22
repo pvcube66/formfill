@@ -65,7 +65,7 @@ Needs JDK 17, the Android SDK (platform 36) and a phone with debugging on.
 
 ---
 
-## ✍️ Fills the whole form
+## 📝 Fills the whole form
 
 Text, numbers, dates, dropdowns, radio buttons and checkboxes, including parts off screen. Long answers such as "Why do you want this job?" are written from your experience.
 
@@ -91,7 +91,7 @@ Works in Chrome, Brave, Edge and Samsung Internet, so you stay logged in to job 
 
 You need an Android 9+ phone (Android 10+ for resume attaching) and a free [Groq API key](https://console.groq.com/keys).
 
-1. **Get the app.** There is no ready-made download yet, so [build it](#build) and install the APK.
+1. **Get the app.** There is no ready-made download yet, so [build it](#-build-and-test) and install the APK.
 2. **Open FormFill** and paste your Groq key.
 3. **Add your details**, one per line, or tap **Import resume (PDF)** and correct the result. Tap **Save**.
 
@@ -119,7 +119,7 @@ Switch the button off when you are done.
 
 ---
 
-## 🛡️ Privacy
+## 🔐 Privacy
 
 - When you tap **Fill**, the form's questions, page title and your saved details are sent to Groq. Nothing is sent otherwise.
 - Your key, details and resume are stored in the app's private storage on your phone, with Android backup turned off.
@@ -128,7 +128,7 @@ Switch the button off when you are done.
 
 ---
 
-## 🛠️ Tech stack
+## 🧰 Tech stack
 
 - Kotlin, native Android, no web view
 - Android Accessibility Service to read and fill the page
