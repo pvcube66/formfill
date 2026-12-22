@@ -20,6 +20,12 @@ android {
         create("phone") { dimension = "device" }
         create("emulator") { dimension = "device" }
     }
+    buildTypes {
+        // Signed with this computer's own key: for installing directly, not for the Play Store.
+        release { signingConfig = signingConfigs.getByName("debug") }
+    }
+    // Compresses the browser engine inside the app, for a much smaller download.
+    packaging { jniLibs { useLegacyPackaging = true } }
     buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

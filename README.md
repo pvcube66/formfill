@@ -23,8 +23,8 @@ Type or correct an answer and tap **Remember** to reuse it next time.
 - Tested only on sample forms in an emulator, with a stand-in for Groq.
 
 ## Build
-Phone: `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew testPhoneDebugUnitTest assemblePhoneDebug`
-Emulator: the same with `Emulator` in place of `Phone`.
+Phone: `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew testPhoneDebugUnitTest assemblePhoneRelease`
+Emulator: the same with `Emulator` in place of `Phone`. Use `Debug` in place of `Release` for test logging.
 Needs Android platform 37.2 (`sdkmanager "platforms;android-37.2"`).
 
 Practice forms: `python3 -m http.server 8765 -d practice`, then `adb reverse tcp:8765 tcp:8765`.
