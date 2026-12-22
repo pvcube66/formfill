@@ -50,6 +50,9 @@ object ChromePage {
         return !prompt && read(snaps).any { it.at[0] == at && it.field.current.isNotBlank() }
     }
 
+    /** Whether the page asks for enough to be a form, so a lone search or sign-up box does not count. */
+    fun isForm(snaps: List<Snap>) = read(snaps).count { it.field.kind !in setOf("radio", "checks", "checkbox") } >= 2
+
     fun read(snaps: List<Snap>): List<ChromeField> {
         val out = ArrayList<ChromeField>()
         var texts = ArrayList<String>() // Since the last control.

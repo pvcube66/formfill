@@ -9,9 +9,9 @@ Fills job application forms in Chrome using your saved details and Groq.
    If Android says "Restricted setting": Settings > Apps > FormFill > ⋮ > Allow restricted settings.
 
 ## Use
-1. Open a form in Chrome (also Brave, Edge or Samsung Internet) and tap **Fill**.
+1. Open a form in Chrome (also Brave, Edge or Samsung Internet). A small **Fill** button appears only on pages with a form; tap it.
 2. Check every answer, complete what was left, attach your resume, and submit yourself.
-3. Typed or corrected an answer? Tap **Remember** to reuse it next time.
+3. Typed or corrected an answer? Hold **Fill** to reuse it next time.
 
 It fills text, numbers, dates, dropdowns, radio buttons and checkboxes on the whole page, including parts off screen.
 It never submits, never ticks legal declarations and skips passwords.

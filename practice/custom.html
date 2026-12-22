@@ -3,7 +3,7 @@
 <h1>Custom controls</h1><form onsubmit="document.title='SUBMITTED';return false"><div id="combos"></div>
 <div class="q"><div>Current location</div><div><input name="loc" id="loc"><div class="dropdown-results" style="display:none"><div>No location found. Try again</div></div></div></div>
 <p><label>Nickname <input name="nick"></label></p>
-<div role="group" aria-labelledby="rl"><div id="rl">Resume/CV*</div><button type="button">Attach</button><label class="vh" for="resume">Attach</label><input class="vh" id="resume" type="file" accept=".pdf,.doc"></div>
+<div role="group" aria-labelledby="rl"><div id="rl">Resume/CV*</div><button type="button" onclick="resume.click()">Attach</button> <span id="picked"></span><label class="vh" for="resume">Attach</label><input class="vh" id="resume" type="file" accept=".pdf,.doc"></div>
 <button>Submit</button></form>
 <script>
 // Behaves like the dropdowns on Greenhouse: opens on press, filters while typing, closes on blur.
@@ -32,4 +32,5 @@ combo("gender", "Gender", from(["Male", "Female"]));
 { const out = document.querySelector(".dropdown-results"); let ok = false;
   loc.addEventListener("input", () => { ok = false; setTimeout(() => { out.style.display = "block"; out.innerHTML = ""; for (const t of ["Visakhapatnam, Kerala, IND", "Visakhapatnam, Vizag, Andhra Pradesh, IND", "Visakhapatnam, Andhra Pradesh, IND"]) { const d = document.createElement("div"); d.textContent = t; d.onmousedown = () => { loc.value = t; ok = true; out.style.display = "none"; }; out.append(d); } }, 200); });
   loc.addEventListener("blur", () => { if (!ok) { loc.value = ""; } out.style.display = "none"; }); }
+resume.onchange = () => { picked.textContent = resume.files[0].name; };
 </script>

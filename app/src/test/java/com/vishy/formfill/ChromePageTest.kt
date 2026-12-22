@@ -27,6 +27,12 @@ class ChromePageTest {
         assertEquals(listOf("Full Name (box shows: John Doe)", "Email *"), f.map { it.label })
     }
 
+    @Test fun knowsAFormFromAnOrdinaryPage() {
+        assertEquals(false, ChromePage.isForm(listOf(words("News"), box("Search", role = "searchBox"))))
+        assertEquals(false, ChromePage.isForm(listOf(words("Subscribe"), box("Email"), pick("checkBox", "Yes"))))
+        assertEquals(true, ChromePage.isForm(listOf(box("Name"), box("Email"))))
+    }
+
     @Test fun readsCustomDropdowns() {
         val f = read(
             words("Based here?"), words("*"), words("Select..."), box("Based here? Select...", role = "textFieldWithComboBox"),

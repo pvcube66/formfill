@@ -1,7 +1,9 @@
 package com.vishy.formfill
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -9,9 +11,12 @@ import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import android.widget.Button
+import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.Toast
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 private val BROWSERS = setOf(
@@ -25,21 +30,32 @@ class FillService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private val hands by lazy { ChromeHands(this, ::letTouchesThrough) }
     private var bar: LinearLayout? = null
-    private lateinit var fillButton: Button
+    private lateinit var fillButton: TextView
     @Volatile private var busy = false
     /** What we filled last time, by label, so only your changes are learned. */
     private val typed = HashMap<String, String>()
 
+    private val looker = Executors.newSingleThreadScheduledExecutor()
+    private var nextLook: Future<*>? = null
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (busy) return
-        val inBrowser = rootInActiveWindow?.packageName?.toString() in BROWSERS
-        if (inBrowser && bar == null) showBar()
-        if (!inBrowser) hideBar()
+        if (rootInActiveWindow?.packageName?.toString() !in BROWSERS) {
+            nextLook?.cancel(false)
+            return hideBar()
+        }
+        // Pages change many times a second, so look once things pause, and no more than that.
+        if (nextLook?.isDone == false) return
+        nextLook = looker.schedule({
+            val form = runCatching { hands.page()?.let { ChromePage.isForm(hands.read(it).map { e -> e.snap }) } == true }.getOrDefault(false)
+            main.post { if (!busy) if (form) showBar() else hideBar() }
+        }, 700, TimeUnit.MILLISECONDS)
     }
 
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        looker.shutdownNow()
         hideBar()
         super.onDestroy()
     }
@@ -50,10 +66,22 @@ class FillService : AccessibilityService() {
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
     ).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
 
+    /** One small button: tap to fill, hold to save the answers you typed yourself. */
     private fun showBar() {
-        fillButton = Button(this).apply { text = "Fill"; setOnClickListener { run(::fill) } }
-        val remember = Button(this).apply { text = "Remember"; setOnClickListener { run(::remember) } }
-        val view = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(fillButton); addView(remember) }
+        if (bar != null) return
+        val dp = resources.displayMetrics.density
+        fillButton = TextView(this).apply {
+            text = "Fill"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { setColor(0xCC1A73E8.toInt()); cornerRadius = 20 * dp }
+            minWidth = (48 * dp).toInt()
+            minHeight = (40 * dp).toInt()
+            setOnClickListener { run(::fill) }
+            setOnLongClickListener { run(::remember); true }
+        }
+        val view = LinearLayout(this).apply { addView(fillButton) }
         getSystemService(WindowManager::class.java).addView(view, place)
         bar = view
     }
