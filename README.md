@@ -69,7 +69,7 @@
 
 You need an Android 9+ phone (Android 10+ for resume attaching) and a free [Groq API key](https://console.groq.com/keys).
 
-1. **Get the app.** There is no ready-made download yet, so [build it](#build-and-test) and install the APK.
+1. **Get the app.** [Download the latest APK](https://github.com/pvcube66/formfill/releases/latest) from Releases and install it, or [build it yourself](#build-and-test).
 2. **Open FormFill** and paste your Groq key.
 3. **Add your details**, one per line, or tap **Import resume (PDF)** and correct the result. Tap **Save**.
 
