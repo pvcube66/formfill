@@ -22,6 +22,11 @@ class ChromePageTest {
         assertEquals("MM/DD/YYYY", f[1].hint)
     }
 
+    @Test fun keepsTheQuestionWhenTheBoxOnlyShowsASample() {
+        val f = read(words("Full Name"), words("*"), box("John Doe"), words("Email"), box("Email *"))
+        assertEquals(listOf("Full Name (box shows: John Doe)", "Email *"), f.map { it.label })
+    }
+
     @Test fun readsCustomDropdowns() {
         val f = read(
             words("Based here?"), words("*"), words("Select..."), box("Based here? Select...", role = "textFieldWithComboBox"),

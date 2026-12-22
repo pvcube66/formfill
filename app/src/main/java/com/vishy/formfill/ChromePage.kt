@@ -24,6 +24,12 @@ object ChromePage {
     private val GENERIC = Regex("^(type|enter|write|your answer|e\\.?g|dd|mm|yyyy|https?:|\\+?\\d)", RegexOption.IGNORE_CASE)
     private val WORD = Regex("[\\p{L}\\p{N}]")
 
+    /** Whether two labels say the same thing, ignoring stars, colons and capitals. */
+    private fun same(a: String, b: String): Boolean {
+        fun bare(t: String) = t.lowercase().filter { it.isLetterOrDigit() }
+        return bare(a) in bare(b) || bare(b) in bare(a)
+    }
+
     private fun kindOf(s: Snap) = when (s.role) {
         "radioButton" -> "radio"
         "checkBox" -> "checks"
@@ -105,9 +111,17 @@ object ChromePage {
                     val value = s.text.trim().removeSuffix(label).trimEnd(',', ' ')
                     add(kind, label, if (Logic.isPlaceholder(value)) "" else value, listOf(i))
                 }
-                "text", "long", "date" ->
-                    if (hint.isEmpty() || (before.isNotEmpty() && GENERIC.containsMatchIn(hint))) add(kind, before, s.text, listOf(i), hint = hint)
-                    else add(kind, hint, s.text, listOf(i))
+                "text", "long", "date" -> {
+                    // A box can be known only by its grey sample, like "John Doe", so keep the words above it too.
+                    val apart = hint.isNotEmpty() && before.isNotEmpty() && before.length <= 80 && !same(before, hint)
+                    val label = when {
+                        hint.isEmpty() -> before
+                        !apart -> hint
+                        GENERIC.containsMatchIn(hint) -> before
+                        else -> "$before (box shows: $hint)"
+                    }
+                    add(kind, label, s.text, listOf(i), hint = if (hint == label) "" else hint)
+                }
             }
             texts = ArrayList()
         }
