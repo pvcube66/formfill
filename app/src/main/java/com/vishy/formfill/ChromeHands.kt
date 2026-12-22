@@ -78,10 +78,13 @@ class ChromeHands(private val service: AccessibilityService, private val letTouc
     private fun press(n: AccessibilityNodeInfo) = n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
 
     fun type(n: AccessibilityNodeInfo, value: String): Boolean {
-        n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-        return n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
-        })
+        val words = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value) }
+        fun once(): Boolean {
+            n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            return n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, words)
+        }
+        // A dropdown that is still closing covers the page for a moment, and Chrome refuses the text.
+        return once() || wait(1500) { true.takeIf { n.refresh() && once() } } == true
     }
 
     /** Moves focus from the last box to a link or button (without pressing it), so the site checks the box and the keyboard goes. */
