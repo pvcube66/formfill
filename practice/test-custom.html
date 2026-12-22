@@ -12,14 +12,14 @@ f.onload = async () => {
     const { fields } = await w.FF.scan(); const by = (l) => fields.find((x) => x.label.startsWith(l));
     check("labels and kinds", fields.map((x) => `${x.kind}:${x.label}`), ["combo:Based in Bangalore? *", "combo:Country", "combo:City", "combo:Gender", "text:Current location", "text:Nickname", "file:Resume/CV* Attach resume"]);
     check("short options read", by("Based").options, ["Yes", "No"]);
-    check("long list not sent", by("Country").options.length, 0);
+    check("long list read", by("Country").options.length, 152);
     check("lists closed again", d.querySelectorAll("[role=listbox]").length, 0);
     const pdf = { name: "resume.pdf", data: btoa("%PDF-1.4 test") };
     const { filled } = await w.FF.fill({ [by("Based").id]: "No", [by("Country").id]: "India", [by("City").id]: "Visakhapatnam", [by("Gender").id]: "Unlisted", [by("Current").id]: "Visakhapatnam, Andhra Pradesh, India", [by("Resume").id]: pdf });
     check("filled", filled.map((i) => fields[i].label.slice(0, 7)), ["Based i", "Country", "City", "Current", "Resume/"]);
     const shows = (id) => d.getElementById(id).textContent;
     check("chosen", ["based", "country", "city", "gender"].map(shows), ["No", "India (+91)", "Visakhapatnam, Andhra Pradesh, India", "Select..."]);
-    check("suggestion picked", d.getElementById("loc").value, "Visakhapatnam, Andhra Pradesh, India");
+    check("suggestion picked", d.getElementById("loc").value, "Visakhapatnam, Andhra Pradesh, IND");
     const file = d.querySelector("[type=file]").files[0];
     check("file", [file.name, await file.text()], ["resume.pdf", "%PDF-1.4 test"]);
     check("nothing left open", d.querySelectorAll("[role=listbox]").length, 0);

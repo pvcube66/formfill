@@ -158,7 +158,11 @@ class BrowserActivity : Activity() {
                 val result = runCatching {
                     if (open.isEmpty()) return@runCatching emptyMap()
                     val prompt = Logic.userPrompt(store.profile, "${page.title}\n${page.about}", open.map { it.field })
-                    page.answers(Groq.ask(store, PageForm.systemPrompt(), prompt, json = true), store.profile)
+                    val answers = page.answers(Groq.ask(store, PageForm.systemPrompt(), prompt, json = true), store.profile)
+                    val written = page.written(answers)
+                    if (written.isEmpty()) return@runCatching answers
+                    val request = PageForm.checkerRequest(store.profile, written, answers)
+                    page.checked(answers, Groq.ask(store, PageForm.checkerPrompt(), request, json = true))
                 }
                 runOnUiThread {
                     result.onSuccess { put(page, open.size + page.files().size, it + resumeFor(page, store), started) }

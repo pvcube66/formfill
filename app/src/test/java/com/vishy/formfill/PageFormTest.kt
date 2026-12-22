@@ -56,6 +56,20 @@ class PageFormTest {
         assertEquals(false, PageForm.isUnstated(Field(2, "Email", "text", ""), ""))
     }
 
+    @Test fun checkingOnlyTouchesWrittenAnswers() {
+        val form = PageForm.read(JSONObject("""{"frames":[{"frameId":0,"fields":[
+            {"id":0,"kind":"text","label":"Name","value":""},{"id":1,"kind":"long","label":"Why?","value":""},
+            {"id":2,"kind":"long","label":"Work?","value":""}]}]}"""))
+        val before = mapOf(0 to "Asha", 1 to "I like it. I led 9 teams.", 2 to "Made up.")
+        assertEquals(mapOf(0 to "Asha", 1 to "I like it."), form.checked(before, reply(0 to "Bob", 1 to "I like it.")))
+    }
+
+    @Test fun removesInventedFigures() {
+        val known = "Cut turn delay from 1.2 s to under 800 ms."
+        assertEquals("I cut it from 1.2 seconds to 800 ms. It was hard.",
+            PageForm.onlyKnownNumbers("I cut it from 1.2 seconds to 800 ms. I reduced latency by over 30%. It was hard.", known))
+    }
+
     @Test fun attachesOnlyToResumeUploads() {
         val files = PageForm.read(JSONObject("""{"frames":[{"frameId":0,"fields":[
             {"id":0,"kind":"file","label":"Resume/CV* Attach resume","value":"","hint":".pdf,.doc"},

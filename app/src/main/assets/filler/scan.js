@@ -191,9 +191,8 @@ const FormFill = { found: [] };
       if (!shown(el)) continue;
       if (FormFill.isCombo(el)) {
         const f = { kind: "combo", els: [el] };
-        // Long lists (such as countries) are searched when filling instead of being sent to the AI.
         const options = FormFill.describe(f) ? [] : await FormFill.listOptions(el);
-        add("combo", [el], textLabel(el), { options: options.length > 100 ? [] : options });
+        add("combo", [el], textLabel(el), { options });
       } else if (el.matches("select")) {
         const options = [...el.options].filter((o) => !o.disabled && o.value !== "").map((o) => clean(o.text));
         add("select", [el], textLabel(el), { options });
@@ -208,6 +207,6 @@ const FormFill = { found: [] };
       }
     }
     // The top of the page says which job this is and where.
-    return { title: document.title, about: clean(document.body.innerText).slice(0, 600), fields };
+    return { title: document.title, about: clean(document.body.innerText).slice(0, 3000), fields };
   };
 })();

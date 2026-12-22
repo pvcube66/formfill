@@ -35,14 +35,23 @@ object Logic {
         val list = JSONArray()
         fields.forEach { f ->
             val o = JSONObject().put("id", f.id).put("label", f.label).put("kind", f.kind)
-            // A list of every country or college would use up the whole Groq allowance.
-            if (f.options.size in 1..LONG_LIST) o.put("options", JSONArray(f.options))
+            // A list of every country or college would use up the whole Groq allowance,
+            // so only the entries the profile mentions are sent.
+            val options = if (f.options.size <= LONG_LIST) f.options else shortlist(f.options, profile)
+            if (options.isNotEmpty()) o.put("options", JSONArray(options))
             if (f.section.isNotEmpty()) o.put("section", f.section)
             if (f.hint.isNotEmpty()) o.put("hint", f.hint)
             if (f.max > 0) o.put("maxLength", f.max)
             list.put(o)
         }
         return "PROFILE:\n$profile\n\nTODAY: ${java.time.LocalDate.now()}\n\nPAGE: $page\n\nFIELDS:\n$list"
+    }
+
+    /** Options from a long list whose every longer word appears in the profile. */
+    fun shortlist(options: List<String>, profile: String): List<String> {
+        val words = { s: String -> Regex("[\\p{L}\\p{N}]{3,}").findAll(s.lowercase()).map { it.value }.toSet() }
+        val known = words(profile)
+        return options.filter { o -> words(o).let { it.isNotEmpty() && known.containsAll(it) } }.take(20)
     }
 
     /** Answers by field id. Ignores ids that were not asked about and empty values. */

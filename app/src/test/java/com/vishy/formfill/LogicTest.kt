@@ -29,6 +29,13 @@ class LogicTest {
         assertEquals("Name: Asha\n\n# Learned from your corrections\nNotice period => 30 days", second)
     }
 
+    @Test fun longListsKeepWhatTheProfileMentions() {
+        val colleges = List(200) { "Institute $it of Arts" } + "Andhra Institute of Technology"
+        val field = Field(0, "College", "select", "", colleges)
+        val sent = Logic.userPrompt("B.Tech, Andhra Institute of Technology", "Apply", listOf(field))
+        assertEquals(true, "[\"Andhra Institute of Technology\"]" in sent)
+    }
+
     @Test fun veryLongListsAreNotSent() {
         val long = Field(0, "College", "select", "", List(5000) { "College $it" })
         val short = Field(1, "Relocate", "select", "", listOf("Yes", "No"))

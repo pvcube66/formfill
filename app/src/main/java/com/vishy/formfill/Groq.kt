@@ -11,7 +11,7 @@ object Groq {
         check(store.key.isNotBlank()) { "Add your Groq key in the FormFill app first" }
         val body = JSONObject()
             .put("model", store.model)
-            .put("temperature", 0.2)
+            .put("temperature", 0)
             .put("messages", JSONArray()
                 .put(JSONObject().put("role", "system").put("content", system))
                 .put(JSONObject().put("role", "user").put("content", user)))
@@ -19,6 +19,19 @@ object Groq {
         if ("gpt-oss" in store.model) body.put("reasoning_effort", "low")
         if (json) body.put("response_format", JSONObject().put("type", "json_object"))
 
+        val sent = body.toString().toByteArray()
+        return try { post(store, sent) } catch (e: Busy) {
+            // The free plan allows few words per minute; a short wait usually clears it.
+            Thread.sleep(e.waitMs)
+            post(store, sent)
+        }
+    }
+
+    private class Busy(val waitMs: Long, message: String) : IllegalStateException(message)
+
+    private const val LONGEST_WAIT_S = 30.0
+
+    private fun post(store: Store, body: ByteArray): String {
         val c = URL(store.url).openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"
@@ -27,12 +40,15 @@ object Groq {
             c.doOutput = true
             c.setRequestProperty("Authorization", "Bearer ${store.key}")
             c.setRequestProperty("Content-Type", "application/json")
-            c.outputStream.use { it.write(body.toString().toByteArray()) }
+            c.outputStream.use { it.write(body) }
             val ok = c.responseCode in 200..299
             val text = (if (ok) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
-            check(ok) {
+            if (!ok) {
                 val why = runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("")
-                "Groq error ${c.responseCode}. $why"
+                val message = "Groq error ${c.responseCode}. $why"
+                val wait = c.getHeaderField("Retry-After")?.toDoubleOrNull()
+                if (c.responseCode == 429 && wait != null && wait <= LONGEST_WAIT_S) throw Busy((wait * 1000).toLong() + 250, message)
+                error(message)
             }
             return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
         } finally {

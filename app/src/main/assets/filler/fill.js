@@ -39,20 +39,31 @@
     let area = el.parentElement;
     for (let i = 0; i < 2 && area.parentElement && !area.parentElement.matches("form, body"); i++) area = area.parentElement;
     const before = new Set(area.querySelectorAll("*"));
-    const fits = (n) => {
-      const t = clean(n.textContent).toLowerCase();
-      return !n.matches("input, label, script, style") && n.getClientRects().length && t.length < 150 &&
-        (!before.has(n) || n.closest("[role=listbox], [class*=result], [class*=suggest], [class*=dropdown]")) &&
-        t.startsWith(parts[0]) && parts.every((p) => t.includes(p));
+    const words = (n) => clean(n.textContent).toLowerCase();
+    const offered = (n) => !n.matches("input, label, script, style") && n.getClientRects().length && words(n).length < 150 &&
+      (!before.has(n) || n.closest("[role=listbox], [class*=result], [class*=suggest], [class*=dropdown]")) &&
+      words(n).startsWith(parts[0]);
+    /** The suggestion sharing the most parts (city, state, country); none if it is unclear. */
+    const best = () => {
+      const all = [...area.querySelectorAll("*")].filter(offered);
+      const rows = all.filter((n) => !all.some((o) => o !== n && n.contains(o)))
+        .map((n) => ({ n, has: words(n).split(",").map(clean), score: parts.filter((p) => words(n).includes(p)).length }))
+        .filter((r) => r.score >= Math.min(2, parts.length)); // Same city name elsewhere is not enough.
+      const top = Math.max(...rows.map((r) => r.score));
+      const tied = rows.filter((r) => r.score === top).sort((a, b) => a.has.length - b.has.length);
+      // Of equal matches take the plainest, but only if the others just add detail to it.
+      return tied.length && tied.every((r) => tied[0].has.every((p) => r.has.includes(p))) ? tied[0].n : null;
     };
     el.focus({ preventScroll: true });
     setValue(el, parts.length > 1 ? value.split(",")[0] : value);
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true, composed: true }));
     el.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertText" }));
     el.dispatchEvent(new KeyboardEvent("keyup", { key: "a", bubbles: true, composed: true }));
-    for (const end = performance.now() + 2500; performance.now() < end; await wait(40)) {
-      const hits = [...area.querySelectorAll("*")].filter(fits);
-      const hit = hits.find((n) => !hits.some((o) => o !== n && n.contains(o)));
+    // Sites look places up online after a short pause, so allow time for that.
+    for (const end = performance.now() + 5000; performance.now() < end; await wait(50)) {
+      if (!best()) continue;
+      await wait(100); // Let the rest of the list arrive.
+      const hit = best();
       if (!hit) continue;
       for (const n of ["mousedown", "mouseup", "click"]) hit.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, composed: true }));
       break;
