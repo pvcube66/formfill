@@ -66,6 +66,7 @@ class MainActivity : Activity() {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/pdf"), PICK_RESUME)
         }
         profile = input(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE, lines = 8)
+        profile.hint = "Full name: \nEmail: \nPhone: \nLocation: City, State, Country\nLinkedIn: \nGitHub: \nPortfolio: \nNotice period: "
         button("Choose your resume folder") {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_ATTACHMENT)
         }

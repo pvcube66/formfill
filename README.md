@@ -3,9 +3,11 @@
 Fills job application forms in Chrome using your saved details and Groq.
 
 ## Set up
-1. Install `FormFill.apk` on the phone.
-2. Open FormFill, paste your Groq key, import your resume, correct the details, tap **Save**.
-3. Turn FormFill on under Settings > Accessibility.
+1. Build the app (see **Build** below) and install the APK on the phone. Android 9 or later.
+2. Get a free API key at https://console.groq.com/keys.
+3. Open FormFill, paste the key, import your resume, correct the details, tap **Save**.
+   Write one detail per line, such as `Email: you@example.com`. Links are read from lines starting `LinkedIn:`, `GitHub:` or `Portfolio:`.
+4. Turn FormFill on under Settings > Accessibility.
    If Android says "Restricted setting": Settings > Apps > FormFill > ⋮ > Allow restricted settings.
 
 ## Use
@@ -22,7 +24,8 @@ Sensitive questions (visa, salary, criminal record and similar) are answered onl
 - Month, week and time boxes are yours to do. Attaching a resume needs Android 10 or later.
 - Groq's free plan has a per-minute limit, so forms filled back to back may pause to wait.
 - Tested in an emulator with Chrome 113, on the practice forms and on live Greenhouse and Lever forms (not submitted).
-  Not yet tested on a real phone, other browsers, Workday, Naukri, Google/Microsoft Forms or government portals.
+  Tried on one real phone (Xiaomi). Xiaomi phones may freeze the app so the button stops responding.
+  Not yet tested on other browsers, Workday, Naukri, Google/Microsoft Forms or government portals.
 
 ## Build
 `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew testDebugUnitTest assembleRelease`

@@ -24,7 +24,7 @@ function combo(id, label, load, slow) {
   input.addEventListener("input", open); input.addEventListener("blur", close);
 }
 const from = (all) => (q) => all.filter((t) => t.toLowerCase().includes(q));
-combo("based", "Based in Bangalore? *", from(["Yes", "No"]));
+combo("based", "Able to work from our office? *", from(["Yes", "No"]));
 combo("country", "Country", from([...Array(150)].map((_, i) => `Land ${i} (+${i})`).concat("British Indian Ocean (+246)", "India (+91)")));
 combo("city", "City", (q) => q ? from(["Visakhapatnam, Andhra Pradesh, India", "Vizag Road, Goa, India"])(q) : [], 300);
 combo("gender", "Gender", from(["Male", "Female"]));
