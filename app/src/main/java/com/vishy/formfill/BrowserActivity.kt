@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.InputType
+import android.util.Base64
 import android.util.Log
 import android.view.View
 import android.view.Window
@@ -152,21 +153,30 @@ class BrowserActivity : Activity() {
         ask(JSONObject().put("type", "scan")) { scanned ->
             val page = PageForm.read(scanned)
             val open = page.fillable()
-            if (open.isEmpty()) return@ask done("No empty fields found on this page.")
+            if (open.isEmpty() && page.files().isEmpty()) return@ask done("No empty fields found on this page.")
             thread {
                 val result = runCatching {
+                    if (open.isEmpty()) return@runCatching emptyMap()
                     val prompt = Logic.userPrompt(store.profile, page.title, open.map { it.field })
-                    page.answers(Groq.ask(store, PageForm.systemPrompt(), prompt, json = true))
+                    page.answers(Groq.ask(store, PageForm.systemPrompt(), prompt, json = true), store.profile)
                 }
                 runOnUiThread {
-                    result.onSuccess { put(page, open.size, it, started) }
+                    result.onSuccess { put(page, open.size + page.files().size, it + resumeFor(page, store), started) }
                         .onFailure { done(it.message ?: "Could not reach Groq.") }
                 }
             }
         }
     }
 
-    private fun put(page: PageForm, asked: Int, answers: Map<Int, String>, started: Long) {
+    /** The saved resume for each upload button that asks for one. */
+    private fun resumeFor(page: PageForm, store: Store): Map<Int, Any> {
+        if (!store.resume.exists() || page.resumes().isEmpty()) return emptyMap()
+        val data = Base64.encodeToString(store.resume.readBytes(), Base64.NO_WRAP)
+        val file = JSONObject().put("name", "resume.pdf").put("data", data)
+        return page.resumes().associate { it.field.id to file }
+    }
+
+    private fun put(page: PageForm, asked: Int, answers: Map<Int, Any>, started: Long) {
         if (answers.isEmpty()) return done("Your details do not answer any field on this page.")
         ask(JSONObject().put("type", "fill").put("answers", page.toFrames(answers))) { reply ->
             val filled = PageForm.countFilled(reply)

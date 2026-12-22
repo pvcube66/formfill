@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>Checks</title><pre id="out">did not finish</pre>
+<iframe id="f" src="custom.html" style="width:420px;height:1600px"></iframe>
+<script>
+// Runs the real page scripts against the practice form. See README.
+f.onload = async () => {
+  const w = f.contentWindow, d = f.contentDocument, lines = []; let bad = 0;
+  const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; lines.push(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };
+  try {
+    w.browser = { runtime: { onMessage: { addListener() {} } } };
+    let code = ""; for (const s of ["scan", "combo", "fill"]) code += await (await fetch(`../app/src/main/assets/filler/${s}.js`)).text() + "\n";
+    w.eval(code + "window.FF = FormFill;");
+    const { fields } = await w.FF.scan(); const by = (l) => fields.find((x) => x.label.startsWith(l));
+    check("labels and kinds", fields.map((x) => `${x.kind}:${x.label}`), ["combo:Based in Bangalore? *", "combo:Country", "combo:City", "combo:Gender", "text:Nickname", "file:Resume/CV* Attach resume"]);
+    check("short options read", by("Based").options, ["Yes", "No"]);
+    check("long list not sent", by("Country").options.length, 0);
+    check("lists closed again", d.querySelectorAll("[role=listbox]").length, 0);
+    const pdf = { name: "resume.pdf", data: btoa("%PDF-1.4 test") };
+    const { filled } = await w.FF.fill({ [by("Based").id]: "No", [by("Country").id]: "India", [by("City").id]: "Visakhapatnam", [by("Gender").id]: "Unlisted", [by("Resume").id]: pdf });
+    check("filled", filled.map((i) => fields[i].label.slice(0, 7)), ["Based i", "Country", "City", "Resume/"]);
+    const shows = (id) => d.getElementById(id).textContent;
+    check("chosen", ["based", "country", "city", "gender"].map(shows), ["No", "India (+91)", "Visakhapatnam, Andhra Pradesh, India", "Select..."]);
+    const file = d.querySelector("[type=file]").files[0];
+    check("file", [file.name, await file.text()], ["resume.pdf", "%PDF-1.4 test"]);
+    check("nothing left open", d.querySelectorAll("[role=listbox]").length, 0);
+  } catch (e) { bad++; lines.push("FAIL " + e.stack); }
+  out.textContent = lines.join("\n") + `\n${bad ? bad + " FAILED" : "ALL PASSED"}`;
+};
+</script>

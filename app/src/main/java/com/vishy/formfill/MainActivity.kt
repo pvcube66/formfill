@@ -90,9 +90,9 @@ class MainActivity : Activity() {
         toast("Reading your resume…")
         thread {
             val result = runCatching {
-                val text = contentResolver.openInputStream(uri)!!.use { input ->
-                    PDDocument.load(input).use { PDFTextStripper().getText(it) }
-                }
+                val bytes = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                val text = PDDocument.load(bytes).use { PDFTextStripper().getText(it) }
+                store.resume.writeBytes(bytes) // Kept for forms that ask for the file.
                 check(text.isNotBlank()) { "This PDF has no readable text (it may be a scan)." }
                 Groq.ask(
                     store,

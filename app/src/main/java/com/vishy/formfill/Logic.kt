@@ -17,6 +17,7 @@ data class Field(
 )
 
 object Logic {
+    private const val LONG_LIST = 60
     private const val LEARNED = "# Learned from your corrections"
 
     fun systemPrompt() = """
@@ -34,7 +35,8 @@ object Logic {
         val list = JSONArray()
         fields.forEach { f ->
             val o = JSONObject().put("id", f.id).put("label", f.label).put("kind", f.kind)
-            if (f.options.isNotEmpty()) o.put("options", JSONArray(f.options))
+            // A list of every country or college would use up the whole Groq allowance.
+            if (f.options.size in 1..LONG_LIST) o.put("options", JSONArray(f.options))
             if (f.section.isNotEmpty()) o.put("section", f.section)
             if (f.hint.isNotEmpty()) o.put("hint", f.hint)
             if (f.max > 0) o.put("maxLength", f.max)

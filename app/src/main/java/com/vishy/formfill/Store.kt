@@ -1,6 +1,7 @@
 package com.vishy.formfill
 
 import android.content.Context
+import java.io.File
 
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("formfill", Context.MODE_PRIVATE)
@@ -14,6 +15,8 @@ class Store(context: Context) {
     var profile: String
         get() = prefs.getString("profile", "")!!
         set(v) = prefs.edit().putString("profile", v).apply()
+    /** The resume you imported, attached to forms that ask for one. */
+    val resume = File(context.filesDir, "resume.pdf")
     /** Only changed by tests, to point at a local stand-in server. */
     val url: String
         get() = prefs.getString("url", null) ?: "https://api.groq.com/openai/v1/chat/completions"

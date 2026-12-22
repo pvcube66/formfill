@@ -28,4 +28,12 @@ class LogicTest {
         val second = Logic.remember(first, mapOf("Notice period" to "30\ndays"))
         assertEquals("Name: Asha\n\n# Learned from your corrections\nNotice period => 30 days", second)
     }
+
+    @Test fun veryLongListsAreNotSent() {
+        val long = Field(0, "College", "select", "", List(5000) { "College $it" })
+        val short = Field(1, "Relocate", "select", "", listOf("Yes", "No"))
+        val sent = Logic.userPrompt("Name: Asha", "Apply", listOf(long, short))
+        assertEquals(false, "College 7" in sent)
+        assertEquals(true, "\"Yes\"" in sent)
+    }
 }

@@ -4,7 +4,7 @@
 const FormFill = { found: [] };
 
 (() => {
-  const CONTROLS = "input, select, textarea, [contenteditable='true'], [contenteditable='']";
+  const CONTROLS = "input, select, textarea, [contenteditable='true'], [contenteditable=''], [role=combobox]";
   const DATES = ["date", "month", "week", "time", "datetime-local"];
   const TEXTS = ["text", "email", "tel", "url", "number", ""];
   const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
@@ -112,8 +112,18 @@ const FormFill = { found: [] };
   const required = (el, label) =>
     el.required || el.getAttribute("aria-required") === "true" || /\*\s*$|\*\s*:?$|\(required\)/i.test(label);
 
+  /** What a custom-made dropdown shows as chosen, or "" while it shows its placeholder. */
+  function chosen(el) {
+    const box = el.closest("[class*=control]");
+    if (box && box.querySelector("[class*=placeholder]")) return "";
+    const t = clean((el.matches("input") && el.value) || (box ? textOf(box) : el.matches("input") ? "" : el.textContent));
+    return /^(select|choose|please|search|--)/i.test(t) ? "" : t;
+  }
+
   FormFill.describe = (f) => {
     const el = f.els[0];
+    if (f.kind === "combo") return chosen(el);
+    if (f.kind === "file") return [...el.files].map((x) => x.name).join(" | ");
     if (f.kind === "radio" || f.kind === "checks") {
       return f.els.filter((e) => e.checked).map((e) => f.options[f.els.indexOf(e)]).join(" | ");
     }
@@ -124,7 +134,14 @@ const FormFill = { found: [] };
     return el.isContentEditable ? clean(el.textContent) : el.value;
   };
 
-  FormFill.scan = () => {
+  /** File buttons are often labelled only "Attach", so use every name around them. */
+  function fileLabel(el) {
+    const group = el.closest("[role=group], fieldset");
+    const names = [group && (byIds(group, "aria-labelledby") || clean(group.getAttribute("aria-label"))), textLabel(el), el.id, el.name];
+    return [...new Set(names.filter(Boolean).map((t) => t.replace(/[_\-]+/g, " ")))].join(" ");
+  }
+
+  FormFill.scan = async () => {
     const fields = [];
     const grouped = new Set();
     const all = controls(document);
@@ -133,7 +150,7 @@ const FormFill = { found: [] };
 
     const add = (kind, els, label, extra = {}) => {
       if (!label) return;
-      const f = { kind, els, options: [], ...extra };
+      const f = { kind, els, options: [], label, ...extra };
       const id = FormFill.found.push(f) - 1;
       fields.push({
         id, kind, label: label.slice(0, 400), options: f.options, section: section(els[0]),
@@ -164,8 +181,17 @@ const FormFill = { found: [] };
         }
         continue;
       }
+      if (type === "file") {
+        if (el.parentElement && shown(el.parentElement)) add("file", [el], fileLabel(el), { hint: el.accept });
+        continue;
+      }
       if (!shown(el)) continue;
-      if (el.matches("select")) {
+      if (FormFill.isCombo(el)) {
+        const f = { kind: "combo", els: [el] };
+        // Long lists (such as countries) are searched when filling instead of being sent to the AI.
+        const options = FormFill.describe(f) ? [] : await FormFill.listOptions(el);
+        add("combo", [el], textLabel(el), { options: options.length > 100 ? [] : options });
+      } else if (el.matches("select")) {
         const options = [...el.options].filter((o) => !o.disabled && o.value !== "").map((o) => clean(o.text));
         add("select", [el], textLabel(el), { options });
       } else if (el.readOnly) {

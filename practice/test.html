@@ -7,9 +7,9 @@ f.onload = async () => {
   const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; lines.push(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };
   try {
     w.browser = { runtime: { onMessage: { addListener() {} } } };
-    let code = ""; for (const s of ["scan", "fill"]) code += await (await fetch(`../app/src/main/assets/filler/${s}.js`)).text() + "\n";
+    let code = ""; for (const s of ["scan", "combo", "fill"]) code += await (await fetch(`../app/src/main/assets/filler/${s}.js`)).text() + "\n";
     w.eval(code + "window.FF = FormFill;");
-    const { fields } = w.FF.scan(); const by = (l) => fields.find((x) => x.label.startsWith(l));
+    const { fields } = await w.FF.scan(); const by = (l) => fields.find((x) => x.label.startsWith(l));
     check("labels found", fields.map((x) => x.label), ["Full name *", "Email", "Phone number", "current company", "City", "Date of birth", "Start month", "Best time to call", "Years of experience", "Country", "Gender", "Willing to relocate?", "Notice period", "Which languages do you know?", "Why do you want this job?", "Anything else?", "I declare that the information above is true"]);
     check("required", fields.filter((x) => x.required).map((x) => x.label.slice(0, 9)), ["Full name", "Email", "I declare"]);
     check("options", by("Notice").options, ["Immediate", "30 days"]);

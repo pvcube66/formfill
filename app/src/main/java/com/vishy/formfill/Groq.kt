@@ -15,6 +15,8 @@ object Groq {
             .put("messages", JSONArray()
                 .put(JSONObject().put("role", "system").put("content", system))
                 .put(JSONObject().put("role", "user").put("content", user)))
+        // Long hidden reasoning doubled the wait without better answers.
+        if ("gpt-oss" in store.model) body.put("reasoning_effort", "low")
         if (json) body.put("response_format", JSONObject().put("type", "json_object"))
 
         val c = URL(store.url).openConnection() as HttpURLConnection

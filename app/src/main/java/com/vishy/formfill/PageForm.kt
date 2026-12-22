@@ -10,20 +10,27 @@ class PageField(val frame: Long, val local: Int, val field: Field)
 class PageForm(val title: String, val fields: List<PageField>) {
 
     /** Empty fields we may answer. Legal declarations are always left to the person. */
-    fun fillable() = fields.filter { it.field.current.isEmpty() && !isDeclaration(it.field) }
+    fun fillable() = fields.filter { it.field.current.isEmpty() && it.field.kind != "file" && !isDeclaration(it.field) }
+
+    fun files() = fields.filter { it.field.current.isEmpty() && it.field.kind == "file" }
+
+    /** Upload buttons that clearly ask for a resume and accept a PDF. */
+    fun resumes() = files().filter {
+        RESUME.containsMatchIn(it.field.label) && (it.field.hint.isEmpty() || "pdf" in it.field.hint.lowercase())
+    }
 
     fun declarations() = fields.count { it.field.current.isEmpty() && isDeclaration(it.field) }
 
     /** Checked answers by field id: choices must be real options and dates must be real dates. */
-    fun answers(reply: String): Map<Int, String> {
-        val open = fillable().map { it.field }.associateBy { it.id }
+    fun answers(reply: String, profile: String): Map<Int, String> {
+        val open = fillable().map { it.field }.filterNot { isUnstated(it, profile) }.associateBy { it.id }
         return Logic.parseFills(reply, open.values.toList())
             .mapNotNull { (id, value) -> check(open.getValue(id), value)?.let { id to it } }
             .toMap()
     }
 
     /** Groups answers as {frame: {field: value}}, so a frame never sees another frame's answers. */
-    fun toFrames(answers: Map<Int, String>): JSONObject {
+    fun toFrames(answers: Map<Int, Any>): JSONObject {
         val out = JSONObject()
         for (f in fields) {
             val value = answers[f.field.id] ?: continue
@@ -40,6 +47,19 @@ class PageForm(val title: String, val fields: List<PageField>) {
                 "\\b(terms|privacy policy|declaration|consent|undertaking)\\b",
             RegexOption.IGNORE_CASE,
         )
+        /** Subjects the AI must not work out for itself: only answered if the profile mentions them. */
+        private val STATED_ONLY = listOf(
+            "visa|sponsor\\w*|work permit|work authori[sz]ation|authori[sz]ed to work|right to work|legally",
+            "non-?compete|employment agreements?|restrictions?|restrictive|notice period|convict\\w*|criminal",
+            "(previously|ever) (worked|been employed|applied|interviewed)|former employee",
+            "salary|ctc|compensation|relocat\\w*",
+            "disab\\w*|health|medical|veteran|gender|sex|pronouns?|race|ethnic\\w*|hispanic|latin[oax]|religion|caste|marital|sexual orientation",
+        ).map { Regex("\\b($it)\\b", RegexOption.IGNORE_CASE) }
+
+        fun isUnstated(f: Field, profile: String) =
+            STATED_ONLY.any { it.containsMatchIn(f.label) && !it.containsMatchIn(profile) }
+
+        private val RESUME = Regex("\\b(resume|résumé|cv|curriculum vitae)\\b", RegexOption.IGNORE_CASE)
         private val SHAPES = mapOf(
             "date" to Regex("\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])"),
             "month" to Regex("\\d{4}-(0[1-9]|1[0-2])(-\\d\\d)?"),
@@ -53,6 +73,7 @@ class PageForm(val title: String, val fields: List<PageField>) {
 
         private fun check(f: Field, value: String): String? = when (f.kind) {
             "radio", "select" -> Logic.sameOption(value, f.options)
+            "combo" -> if (f.options.isEmpty()) value else Logic.sameOption(value, f.options)
             "checks" -> value.split("|").mapNotNull { Logic.sameOption(it, f.options) }.distinct()
                 .joinToString(" | ").ifEmpty { null }
             "checkbox" -> "true".takeIf { value.equals("true", true) }
@@ -99,7 +120,9 @@ class PageForm(val title: String, val fields: List<PageField>) {
             Reply with JSON: {"fills":[{"id":0,"value":"..."}]}. Every value is a string.
             Rules:
             - Never invent facts. If the profile does not answer a field, leave that field out.
+            - Leave these out unless the profile states the answer in words: visa or sponsorship, work permission, contracts or legal restrictions, past dealings with this company, salary, notice period, willingness to relocate, health, disability, gender, ethnicity, religion, veteran status. Do not work them out from other facts.
             - "radio" and "select": value is exactly one of the field's options, copied as written.
+            - "combo": the same as "select". If any choice field has no options listed, give just the plain name, such as a country or city.
             - "checks": every option that applies, copied as written and joined with " | ".
             - "checkbox": "true" only if the profile clearly says so; otherwise leave it out.
             - "date" is YYYY-MM-DD, "month" YYYY-MM, "week" YYYY-Www, "time" HH:MM (24 hour), "datetime-local" YYYY-MM-DDTHH:MM.

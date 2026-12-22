@@ -33,9 +33,21 @@
     return DATE_PARTS[kind] ? value.slice(...DATE_PARTS[kind]) : value;
   }
 
-  function put(f, value) {
+  function attach(el, file) {
+    const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
+    const carrier = new DataTransfer();
+    carrier.items.add(new File([bytes], file.name, { type: "application/pdf" }));
+    el.files = carrier.files;
+    tell(el, "input", "change");
+  }
+
+  async function put(f, value) {
     const el = f.els[0];
-    if (f.kind === "checkbox") {
+    if (f.kind === "combo") {
+      await FormFill.choose(el, value);
+    } else if (f.kind === "file") {
+      attach(el, value);
+    } else if (f.kind === "checkbox") {
       if (value === "true" && !el.checked) el.click();
     } else if (f.kind === "radio" || f.kind === "checks") {
       const wanted = f.kind === "radio" ? [value] : value.split(" | ");
@@ -69,7 +81,7 @@
       .filter(([id]) => FormFill.found[id] && !FormFill.describe(FormFill.found[id]));
     for (const [id, value] of entries) {
       const f = FormFill.found[id];
-      try { put(f, value); } catch (e) { console.error("FormFill", f.kind, e); }
+      try { await put(f, value); } catch (e) { console.error("FormFill", f.kind, e); }
     }
     await wait(60); // Give the page a moment to undo or reformat.
     return { filled: entries.filter(([id, v]) => stuck(FormFill.found[id], v)).map(([id]) => Number(id)) };
