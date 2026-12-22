@@ -3,6 +3,7 @@ package com.vishy.formfill
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.net.Uri
 import android.provider.Settings
 import android.text.InputType
 import android.widget.Button
@@ -17,6 +18,7 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import kotlin.concurrent.thread
 
 private const val PICK_RESUME = 1
+private const val PICK_ATTACHMENT = 2
 
 class MainActivity : Activity() {
     private lateinit var store: Store
@@ -53,6 +55,9 @@ class MainActivity : Activity() {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/pdf"), PICK_RESUME)
         }
         profile = input(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE, lines = 8)
+        button("Choose your resume folder") {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_ATTACHMENT)
+        }
         button("Save") { save(); toast("Saved") }
         label("3. Turn on FormFill below. Then open any form in Chrome and tap Fill.")
         button("Open accessibility settings") { save(); startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
@@ -83,6 +88,10 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == PICK_ATTACHMENT) {
+            data?.data?.let(::keepFolder)
+            return
+        }
         val uri = data?.data
         if (requestCode != PICK_RESUME || resultCode != RESULT_OK || uri == null) return
         toast("Reading your resume…")
@@ -108,5 +117,13 @@ class MainActivity : Activity() {
                 }.onFailure { toast(it.message ?: "Could not read the resume.") }
             }
         }
+    }
+
+    private fun keepFolder(folder: Uri) {
+        // Keeps the right to read the folder later, so new versions are picked up.
+        contentResolver.takePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val store = Store(this)
+        store.resumeSource = folder.toString()
+        toast(if (refreshResume(this, store)) "${store.resumeName} will be attached to forms" else "There is no PDF in that folder yet")
     }
 }

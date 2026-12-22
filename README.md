@@ -10,7 +10,7 @@ Fills job application forms in Chrome using your saved details and Groq.
 
 ## Use
 1. Open a form in Chrome (also Brave, Edge or Samsung Internet). A small **Fill** button appears only on pages with a form; tap it.
-2. Check every answer, complete what was left, attach your resume, and submit yourself.
+2. Check every answer, complete what was left, and submit yourself. To have your resume attached, keep it in its own folder (such as Documents/Resume) and tap **Choose your resume folder** in FormFill once. The newest PDF in that folder is attached.
 3. Typed or corrected an answer? Hold **Fill** to reuse it next time.
 
 It fills text, numbers, dates, dropdowns, radio buttons and checkboxes on the whole page, including parts off screen.
@@ -19,7 +19,7 @@ Sensitive questions (visa, salary, criminal record and similar) are answered onl
 
 ## Limits
 - One page at a time: tap Next yourself, then Fill again.
-- Resume upload, and month, week and time boxes, are yours to do.
+- Month, week and time boxes are yours to do. Attaching a resume needs Android 10 or later.
 - Groq's free plan has a per-minute limit, so forms filled back to back may pause to wait.
 - Tested in an emulator with Chrome 113, on the practice forms and on live Greenhouse and Lever forms (not submitted).
   Not yet tested on a real phone, other browsers, Workday, Naukri, Google/Microsoft Forms or government portals.

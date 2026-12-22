@@ -136,10 +136,11 @@ class FillService : AccessibilityService() {
         val about = ChromePage.about(snaps)
         val form = PageForm(title, about, found.map { it.field })
         val open = form.fillable()
-        check(open.isNotEmpty()) { "No empty fields found on this page." }
+        val attachAt = ChromePage.resumeButton(snaps).takeIf { store.resume.exists() || store.resumeSource.isNotEmpty() }
+        check(open.isNotEmpty() || attachAt != null) { "No empty fields found on this page." }
         lap("read ${snaps.size} elements, ${found.size} fields")
 
-        val answers = form.ask(store)
+        val answers = if (open.isEmpty()) emptyMap() else form.ask(store)
         lap("answered ${answers.size}")
         if (BuildConfig.DEBUG) found.forEach { Log.i(TAG, "field ${it.field.id} ${it.field.kind} [${it.field.label.take(70)}] has=${it.field.current.take(20)} answer=${answers[it.field.id]?.take(40)}") }
 
@@ -191,8 +192,15 @@ class FillService : AccessibilityService() {
         }
         hands.letGo()
         val left = found.count { it.field.current.isEmpty() } - typed.size
+        // Last, because some sites change the form once they have read a resume.
+        val latest = attachAt == null || refreshResume(this, store)
+        val resume = when {
+            attachAt == null -> ""
+            publishResume(this, store) && hands.attach(elements[attachAt].node, store.resumeName) -> if (latest) " Resume attached." else " Attached your last saved resume; choose your resume folder again in FormFill."
+            else -> " Attach your resume yourself."
+        }
         lap("done")
-        return "Filled ${typed.size}, left $left for you. Check the answers, then submit yourself."
+        return "Filled ${typed.size}, left $left for you.$resume Check the answers, then submit yourself."
     }
 
     /** Saves the answers on screen that you typed or changed yourself. */

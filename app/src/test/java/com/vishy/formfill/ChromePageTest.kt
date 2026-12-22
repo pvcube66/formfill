@@ -33,6 +33,17 @@ class ChromePageTest {
         assertEquals(true, ChromePage.isForm(listOf(box("Name"), box("Email"))))
     }
 
+    @Test fun findsWhereTheResumeGoes() {
+        fun at(vararg s: Snap) = ChromePage.resumeButton(s.toList())
+        val button = { t: String -> Snap("button", t) }
+        assertEquals(2, at(words("Resume/CV"), words("*"), button("Attach")))
+        assertEquals(1, at(words("Resume *"), button("Click to attach your resume"), words("PDF, DOC, or DOCX. Max 4 MB.")))
+        assertEquals(null, at(words("Resume/CV"), button("Attach"), words("Cover Letter"), button("Attach")).takeIf { it != 1 })
+        assertEquals(null, at(words("Cover Letter"), button("Attach")))
+        assertEquals(null, at(words("Resume"), words("vishnu.pdf"), button("Upload new file")))
+        assertEquals(null, at(words("Profile photo"), button("Upload")))
+    }
+
     @Test fun readsCustomDropdowns() {
         val f = read(
             words("Based here?"), words("*"), words("Select..."), box("Based here? Select...", role = "textFieldWithComboBox"),

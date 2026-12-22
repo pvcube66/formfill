@@ -321,6 +321,36 @@ class ChromeHands(private val service: AccessibilityService, private val letTouc
         }
     }
 
+    // ---- Files: Chrome opens the phone's file picker ----
+
+    private fun picker() = chrome().firstOrNull { root -> root.all().none { it.className == "android.webkit.WebView" } }
+
+    private fun named(text: String) = picker()?.all()?.firstOrNull { it.text?.toString()?.equals(text, ignoreCase = true) == true }
+
+    /** Touches the attach button, picks the file by name, and checks that the page now shows it. */
+    fun attach(button: AccessibilityNodeInfo, name: String): Boolean {
+        if (!tap(button)) return false
+        // Some phones first ask where the file should come from.
+        wait(4000) {
+            named(name) ?: run { (named("Files") ?: named("File Manager") ?: named("Documents"))?.let(::tap); null }
+        }
+        for (turn in 1..3) {
+            // The list moves while it loads, so let it settle and find the file again. The newest is listed first.
+            Thread.sleep(700)
+            var row: AccessibilityNodeInfo? = named(name) ?: break
+            while (row != null && !row.isClickable) row = row.parent
+            // A press on the whole row works where the file list allows it; otherwise touch it.
+            val pressed = row != null && press(row)
+            if (wait(1500) { true.takeIf { picker() == null } } == null) tap(named(name) ?: break)
+            if (wait(2000) { true.takeIf { picker() == null } } != null) break
+        }
+        // Closes the picker only, never the page.
+        for (turn in 1..2) if (picker() != null) { back(); Thread.sleep(600) }
+        return wait(5000) {
+            true.takeIf { page()?.all()?.any { (it.text ?: it.contentDescription)?.toString()?.contains(name) == true } == true }
+        } != null
+    }
+
     // ---- Dates: Chrome opens the Android calendar ----
 
     /** value is YYYY-MM-DD. */

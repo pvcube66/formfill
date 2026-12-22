@@ -41,6 +41,26 @@ object ChromePage {
         else -> if (!s.editable) null else if (s.multiline) "long" else "text"
     }
 
+    private val RESUME = Regex("\\b(resume|résumé|cv|curriculum vitae)\\b", RegexOption.IGNORE_CASE)
+    private val ATTACH = Regex("\\b(attach|upload|choose file|browse|click to|select file)\\b", RegexOption.IGNORE_CASE)
+    private val DOCUMENT = Regex("\\.(pdf|docx?)\\b", RegexOption.IGNORE_CASE)
+
+    /** The element to touch to attach a resume, or null when the page asks for none or already has one. */
+    fun resumeButton(snaps: List<Snap>): Int? {
+        for ((i, s) in snaps.withIndex()) {
+            if (!s.usable || s.editable || !ATTACH.containsMatchIn(s.text)) continue
+            val above = snaps.subList(maxOf(0, i - 6), i).map { it.text }.filter { it.isNotBlank() }
+            // The nearest words that name a document decide whether this is for the resume.
+            val about = (listOf(s.text) + above.reversed()).firstOrNull { RESUME.containsMatchIn(it) || it.contains("cover letter", true) }
+            if (about == null || !RESUME.containsMatchIn(about)) continue
+            val near = snaps.subList(maxOf(0, i - 3), minOf(snaps.size, i + 4))
+            // "report.pdf" beside the button means a file is already there; "PDF, DOC, max 4 MB" does not.
+            if (near.any { DOCUMENT.containsMatchIn(it.text) && !it.text.contains(",") }) continue
+            return i
+        }
+        return null
+    }
+
     /** Positions of the dropdowns built by the website, in page order. */
     fun dropdowns(snaps: List<Snap>) = snaps.indices.filter { kindOf(snaps[it]) == "combo" && snaps[it].usable }
 
@@ -51,7 +71,7 @@ object ChromePage {
     }
 
     /** Whether the page asks for enough to be a form, so a lone search or sign-up box does not count. */
-    fun isForm(snaps: List<Snap>) = read(snaps).count { it.field.kind !in setOf("radio", "checks", "checkbox") } >= 2
+    fun isForm(snaps: List<Snap>) = read(snaps).count { it.field.kind !in setOf("radio", "checks", "checkbox") } >= 2 || resumeButton(snaps) != null
 
     fun read(snaps: List<Snap>): List<ChromeField> {
         val out = ArrayList<ChromeField>()
