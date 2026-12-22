@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1B3F"/><stop offset="1" stop-color="#1E5EFF"/></linearGradient>
+    <linearGradient id="c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8FB4FF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+  </defs>
+  <rect width="1200" height="360" rx="28" fill="url(#g)"/>
+  <circle cx="1080" cy="40" r="220" fill="#FFFFFF" fill-opacity="0.06"/>
+  <circle cx="1130" cy="320" r="130" fill="#FFFFFF" fill-opacity="0.06"/>
+  <g transform="translate(96,120) scale(2.1)">
+    <rect width="48" height="48" rx="10" fill="#FFFFFF" fill-opacity="0.14"/>
+    <path fill="#FFFFFF" d="M14 13h20v5H14zM14 22h20v5H14zM14 31h11v5H14z"/>
+  </g>
+  <text x="300" y="168" font-family="Helvetica, Arial, sans-serif" font-size="84" font-weight="700" fill="#FFFFFF">FormFill</text>
+  <text x="300" y="222" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="url(#c)">One tap fills the job application in your own browser.</text>
+  <text x="300" y="268" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#FFFFFF" fill-opacity="0.7">Your details  ·  your Groq key  ·  you press Submit</text>
+</svg>
