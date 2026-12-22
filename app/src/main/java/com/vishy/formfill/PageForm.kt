@@ -3,27 +3,15 @@ package com.vishy.formfill
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A field together with where it lives: which frame of the page, and its number there. */
-class PageField(val frame: Long, val local: Int, val field: Field)
-
-/** Everything our browser found on one page, across all its frames. */
-class PageForm(val title: String, val about: String, val fields: List<PageField>) {
+/** The questions on one page, and the rules for answering them. */
+class PageForm(val title: String, val about: String, val fields: List<Field>) {
 
     /** Empty fields we may answer. Legal declarations are always left to the person. */
-    fun fillable() = fields.filter { it.field.current.isEmpty() && it.field.kind != "file" && !isDeclaration(it.field) }
-
-    fun files() = fields.filter { it.field.current.isEmpty() && it.field.kind == "file" }
-
-    /** Upload buttons that clearly ask for a resume and accept a PDF. */
-    fun resumes() = files().filter {
-        RESUME.containsMatchIn(it.field.label) && (it.field.hint.isEmpty() || "pdf" in it.field.hint.lowercase())
-    }
-
-    fun declarations() = fields.count { it.field.current.isEmpty() && isDeclaration(it.field) }
+    fun fillable() = fields.filter { it.current.isEmpty() && !isDeclaration(it) }
 
     /** Checked answers by field id: choices must be real options and dates must be real dates. */
     fun answers(reply: String, profile: String): Map<Int, String> {
-        val open = fillable().map { it.field }.filterNot { isUnstated(it, profile) }.associateBy { it.id }
+        val open = fillable().filterNot { isUnstated(it, profile) }.associateBy { it.id }
         return Logic.parseFills(reply, open.values.toList())
             .mapNotNull { (id, value) ->
                 val f = open.getValue(id)
@@ -33,8 +21,26 @@ class PageForm(val title: String, val about: String, val fields: List<PageField>
             .toMap()
     }
 
+    /** Gets answers from Groq and checks them. Blocking. */
+    fun ask(store: Store): Map<Int, String> {
+        val prompt = Logic.userPrompt(store.profile, "$title\n$about", fillable())
+        val first = answers(Groq.ask(store, systemPrompt(), prompt, json = true), store.profile)
+        // The AI now and then skips a question that needs writing, so ask once more for just those.
+        val skipped = fillable().filter { it.kind == "long" && it.id !in first && !EXTRA.containsMatchIn(it.label) }
+        val answers = if (skipped.isEmpty()) first else first + runCatching {
+            answers(Groq.ask(store, systemPrompt(), Logic.userPrompt(store.profile, "$title\n$about", skipped), json = true, model = Groq.CHECKER), store.profile)
+                .filterKeys { id -> skipped.any { it.id == id } }
+        }.getOrDefault(emptyMap())
+        val written = written(answers)
+        if (written.isEmpty()) return answers
+        val request = checkerRequest(store.profile, written, answers)
+        val reply = runCatching { Groq.ask(store, checkerPrompt(), request, json = true, model = Groq.CHECKER) }
+            .getOrElse { Groq.ask(store, checkerPrompt(), request, json = true) }
+        return checked(answers, reply)
+    }
+
     /** Long written answers, which the AI may embellish. */
-    fun written(answers: Map<Int, String>) = fields.map { it.field }.filter { it.kind == "long" && it.id in answers }
+    fun written(answers: Map<Int, String>) = fields.filter { it.kind == "long" && it.id in answers }
 
     /** Replaces written answers with their checked versions; one with nothing left is dropped. */
     fun checked(answers: Map<Int, String>, reply: String): Map<Int, String> {
@@ -43,18 +49,6 @@ class PageForm(val title: String, val about: String, val fields: List<PageField>
         // A check may only remove things, so a longer text means it went wrong.
         return answers.filterKeys { id -> written.none { it.id == id } } +
             kept.filter { (id, text) -> text.length <= answers.getValue(id).length * 1.1 }
-    }
-
-    /** Groups answers as {frame: {field: value}}, so a frame never sees another frame's answers. */
-    fun toFrames(answers: Map<Int, Any>): JSONObject {
-        val out = JSONObject()
-        for (f in fields) {
-            val value = answers[f.field.id] ?: continue
-            val key = f.frame.toString()
-            val frame = out.optJSONObject(key) ?: JSONObject().also { out.put(key, it) }
-            frame.put(f.local.toString(), value)
-        }
-        return out
     }
 
     companion object {
@@ -94,7 +88,7 @@ class PageForm(val title: String, val about: String, val fields: List<PageField>
                 .joinToString(" ")
         }
 
-        private val RESUME = Regex("\\b(resume|résumé|cv|curriculum vitae)\\b", RegexOption.IGNORE_CASE)
+        private val EXTRA = Regex("additional information|anything else|cover letter|comments|adjustments|accommodation", RegexOption.IGNORE_CASE)
         private val SHAPES = mapOf(
             "date" to Regex("\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])"),
             "month" to Regex("\\d{4}-(0[1-9]|1[0-2])(-\\d\\d)?"),
@@ -107,54 +101,14 @@ class PageForm(val title: String, val about: String, val fields: List<PageField>
             f.kind in setOf("checkbox", "checks") && DECLARATION.containsMatchIn((listOf(f.label) + f.options).joinToString(" "))
 
         private fun check(f: Field, value: String): String? = when (f.kind) {
-            "radio", "select" -> Logic.sameOption(value, f.options)
+            "radio" -> Logic.sameOption(value, f.options)
             // Lists that load as you scroll or type may not have shown every option yet.
-            "combo" -> Logic.sameOption(value, f.options) ?: value.takeIf { f.options.isEmpty() || f.options.size > 60 }
+            "combo", "select" -> Logic.sameOption(value, f.options) ?: value.takeIf { f.options.isEmpty() || f.options.size > 60 }
             "checks" -> value.split("|").mapNotNull { Logic.sameOption(it, f.options) }.distinct()
                 .joinToString(" | ").ifEmpty { null }
             "checkbox" -> "true".takeIf { value.equals("true", true) }
             "text", "long", "number" -> value.takeIf { it.isNotEmpty() && (f.max == 0 || it.length <= f.max) }
             else -> value.takeIf { SHAPES[f.kind]?.matches(it) == true }
-        }
-
-        fun read(reply: JSONObject): PageForm {
-            val frames = reply.getJSONArray("frames")
-            val fields = ArrayList<PageField>()
-            var title = ""
-            val about = ArrayList<String>()
-            for (i in 0 until frames.length()) {
-                val frame = frames.getJSONObject(i)
-                val number = frame.getLong("frameId")
-                if (number == 0L) title = frame.optString("title")
-                val found = frame.optJSONArray("fields") ?: continue
-                if (number == 0L || found.length() > 0) about.add(frame.optString("about"))
-                for (j in 0 until found.length()) {
-                    val f = found.getJSONObject(j)
-                    fields.add(PageField(number, f.getInt("id"), Field(
-                        id = fields.size,
-                        label = f.getString("label"),
-                        kind = f.getString("kind"),
-                        current = f.optString("value"),
-                        options = f.optJSONArray("options").strings(),
-                        required = f.optBoolean("required"),
-                        section = f.optString("section"),
-                        hint = f.optString("hint"),
-                        max = f.optInt("max"),
-                    )))
-                }
-            }
-            return PageForm(title, about.joinToString(" ").trim().take(4000), fields)
-        }
-
-        private fun JSONArray?.strings() = if (this == null) emptyList() else List(length()) { getString(it) }
-
-        /** Which fields kept their answer, as "frame:field". */
-        fun filledKeys(reply: JSONObject): Set<String> {
-            val frames = reply.getJSONArray("frames")
-            return (0 until frames.length()).map { frames.getJSONObject(it) }.flatMap { f ->
-                val ids = f.optJSONArray("filled") ?: JSONArray()
-                (0 until ids.length()).map { "${f.getLong("frameId")}:${ids.getInt(it)}" }
-            }.toSet()
         }
 
         fun checkerPrompt() = """
@@ -182,6 +136,7 @@ class PageForm(val title: String, val about: String, val fields: List<PageField>
             - Work permission and visa sponsorship depend on the country of this job, shown in PAGE. If that country is unclear, or the profile does not cover it, leave the field out.
             - "radio" and "select": value is exactly one of the field's options, copied as written.
             - "combo": the same as "select". If any choice field has no options listed, give just the plain name, such as a country or city.
+            - A location or city box is not a postal address: answer "City, State, Country" without village, street or postcode.
             - "checks": every option that applies, copied as written and joined with " | ".
             - "checkbox": "true" only if the profile clearly says so; otherwise leave it out.
             - "date" is YYYY-MM-DD, "month" YYYY-MM, "week" YYYY-Www, "time" HH:MM (24 hour), "datetime-local" YYYY-MM-DDTHH:MM.

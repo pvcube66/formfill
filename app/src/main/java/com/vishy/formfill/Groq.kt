@@ -6,25 +6,27 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object Groq {
+    /** Checks written answers. Groq limits each model separately, so a second one doubles the free allowance. */
+    const val CHECKER = "qwen/qwen3.8-27b"
+
     /** Blocking call; run it off the main thread. Returns the reply text. */
-    fun ask(store: Store, system: String, user: String, json: Boolean): String {
+    fun ask(store: Store, system: String, user: String, json: Boolean, model: String = store.model): String {
         check(store.key.isNotBlank()) { "Add your Groq key in the FormFill app first" }
         val body = JSONObject()
-            .put("model", store.model)
+            .put("model", model)
             .put("temperature", 0)
             .put("messages", JSONArray()
                 .put(JSONObject().put("role", "system").put("content", system))
                 .put(JSONObject().put("role", "user").put("content", user)))
         // Long hidden reasoning doubled the wait without better answers.
-        if ("gpt-oss" in store.model) body.put("reasoning_effort", "low")
+        if ("gpt-oss" in model) body.put("reasoning_effort", "low")
+        if ("qwen" in model) body.put("reasoning_effort", "none")
         if (json) body.put("response_format", JSONObject().put("type", "json_object"))
 
         val sent = body.toString().toByteArray()
-        return try { post(store, sent) } catch (e: Busy) {
-            // The free plan allows few words per minute; a short wait usually clears it.
-            Thread.sleep(e.waitMs)
-            post(store, sent)
-        }
+        // The free plan allows few words per minute; a short wait usually clears it.
+        repeat(2) { try { return post(store, sent) } catch (e: Busy) { Thread.sleep(e.waitMs) } }
+        return post(store, sent)
     }
 
     private class Busy(val waitMs: Long, message: String) : IllegalStateException(message)

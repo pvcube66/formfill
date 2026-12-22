@@ -1,31 +1,32 @@
 # FormFill
 
-Fills job application forms in your own browser using your saved details and Groq.
+Fills job application forms in Chrome using your saved details and Groq.
 
 ## Set up
 1. Install `FormFill.apk` on the phone.
-2. Open FormFill, paste your Groq key, import your resume, correct the details.
+2. Open FormFill, paste your Groq key, import your resume, correct the details, tap **Save**.
 3. Turn FormFill on under Settings > Accessibility.
    If Android says "Restricted setting": Settings > Apps > FormFill > ⋮ > Allow restricted settings.
 
 ## Use
-**Built-in browser (fastest):** in FormFill tap **Open form browser**, or share a form link to FormFill, then tap **Fill**.
-It fills text, dates, dropdowns, radio buttons and checkboxes on the whole page at once.
-It never submits, and leaves legal declarations and passwords to you.
+1. Open a form in Chrome (also Brave, Edge or Samsung Internet) and tap **Fill**.
+2. Check every answer, complete what was left, attach your resume, and submit yourself.
+3. Typed or corrected an answer? Tap **Remember** to reuse it next time.
 
-**Backup, inside Chrome:** open a form, tap **Fill**, check every answer, submit yourself.
-Type or correct an answer and tap **Remember** to reuse it next time.
+It fills text, numbers, dates, dropdowns, radio buttons and checkboxes on the whole page, including parts off screen.
+It never submits, never ticks legal declarations and skips passwords.
+Sensitive questions (visa, salary, criminal record and similar) are answered only if your details cover them.
 
 ## Limits
-- In Chrome, checkboxes and file uploads (resume) are yours to do; Chrome does not say whether a box is ticked.
-- "Remember" does not learn Yes/No buttons, for the same reason.
-- The built-in browser does not yet turn pages, attach files or handle custom-made dropdowns and calendars.
-- Tested only on sample forms in an emulator, with a stand-in for Groq.
+- One page at a time: tap Next yourself, then Fill again.
+- Resume upload, and month, week and time boxes, are yours to do.
+- Groq's free plan has a per-minute limit, so forms filled back to back may pause to wait.
+- Tested in an emulator with Chrome 113, on the practice forms and on live Greenhouse and Lever forms (not submitted).
+  Not yet tested on a real phone, other browsers, Workday, Naukri, Google/Microsoft Forms or government portals.
 
 ## Build
-Phone: `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew testPhoneDebugUnitTest assemblePhoneRelease`
-Emulator: the same with `Emulator` in place of `Phone`. Use `Debug` in place of `Release` for test logging.
-Needs Android platform 37.2 (`sdkmanager "platforms;android-37.2"`).
+`JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew testDebugUnitTest assembleRelease`
+Use `assembleDebug` for a build that logs each field and its answer.
 
 Practice forms: `python3 -m http.server 8765 -d practice`, then `adb reverse tcp:8765 tcp:8765`.
-Page-script checks: `practice/check.sh`. Stand-in for Groq: `python3 practice/fake_groq.py`.
+Stand-in for Groq: `python3 practice/fake_groq.py`.

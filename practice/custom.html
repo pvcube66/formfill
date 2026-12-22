@@ -17,6 +17,7 @@ function combo(id, label, load, slow) {
     if (mine !== turn) return;
     menu = document.createElement("div"); menu.setAttribute("role", "listbox"); menu.id = id + "-list";
     for (const t of load(input.value.toLowerCase())) { const o = document.createElement("div"); o.setAttribute("role", "option"); o.textContent = t; o.onclick = () => { shown.textContent = t; shown.className = "x-value"; input.value = ""; close(); }; menu.append(o); }
+    menu.onmousedown = (e) => e.preventDefault(); // As real sites do, so a touch does not close the list first.
     box.append(menu); input.setAttribute("aria-controls", menu.id);
   }, slow || 5); };
   box.querySelector(".x-control").addEventListener("mousedown", () => { input.focus(); open(); });

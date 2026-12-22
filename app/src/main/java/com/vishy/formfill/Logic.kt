@@ -71,7 +71,7 @@ object Logic {
     /** True when a dropdown still shows its "nothing chosen" text. */
     fun isPlaceholder(shown: String): Boolean {
         val s = shown.trim().lowercase()
-        return s.isEmpty() || listOf("select", "choose", "please", "--", "—").any(s::startsWith)
+        return s.isEmpty() || listOf("select", "choose", "please", "click", "--", "—").any(s::startsWith)
     }
 
     /** The option that says the same thing as the wanted text, or null. Never a "close enough" one. */
