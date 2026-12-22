@@ -1,10 +1,10 @@
 package com.vishy.formfill
 
 import android.accessibilityservice.AccessibilityService
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -12,11 +12,9 @@ import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.Toast
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -26,7 +24,7 @@ private val BROWSERS = setOf(
 )
 private const val TAG = "FormFill"
 
-/** Puts a Fill button over the browser and fills the page behind it. */
+/** Puts a Fill button on screen and fills the browser page behind it. */
 class FillService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private val hands by lazy { ChromeHands(this, ::letTouchesThrough) }
@@ -36,57 +34,22 @@ class FillService : AccessibilityService() {
     /** What we filled last time, by label, so only your changes are learned. */
     private val typed = HashMap<String, String>()
 
-    private val looker = Executors.newSingleThreadScheduledExecutor()
-    @Volatile private var watching = false
-    private var misses = 0
-    private var lastSeen = ""
+    /** Android only keeps a weak hold on this, so we keep it here. */
+    private val switched = SharedPreferences.OnSharedPreferenceChangeListener { _, name -> if (name == Store.BUTTON) showOrHide() }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (busy) return
-        if (!inBrowser()) {
-            watching = false
-            hideBar()
-        } else if (!watching) {
-            watching = true
-            look()
-        }
+    override fun onServiceConnected() {
+        Store(this).watch(switched)
+        showOrHide()
     }
 
-    private fun inBrowser() = rootInActiveWindow?.packageName?.toString() in BROWSERS
+    /** The button follows the switch in the app and nothing else. */
+    private fun showOrHide() = if (Store(this).showButton) showBar() else hideBar()
 
-    /**
-     * Keeps checking while a browser is open. Pages often finish loading without telling us,
-     * so a few looks after each change were not enough on a real phone.
-     */
-    private fun look() {
-        looker.schedule({
-            if (!watching) return@schedule
-            val form = busy || runCatching {
-                // Android can keep handing back an old copy of the page.
-                if (Build.VERSION.SDK_INT >= 33) clearCache()
-                val page = hands.page() ?: return@runCatching false
-                // A cursor in a box on the page is reason enough.
-                val typing = page.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isEditable == true
-                val snaps = if (typing) emptyList() else hands.read(page).map { it.snap }
-                val form = typing || ChromePage.isForm(snaps)
-                if (BuildConfig.DEBUG) "typing=$typing elements=${snaps.size} form=$form".let { if (it != lastSeen) { lastSeen = it; record(it) } }
-                form
-            }.getOrElse { Log.e(TAG, "look failed", it); false }
-            main.post {
-                if (!watching || busy) return@post
-                // One empty-looking read while a page redraws should not make the button blink.
-                misses = if (form) 0 else misses + 1
-                if (form) showBar() else if (misses > 1) hideBar()
-            }
-            look()
-        }, 1, TimeUnit.SECONDS)
-    }
+    override fun onAccessibilityEvent(event: AccessibilityEvent) = Unit
 
     override fun onInterrupt() {}
 
     override fun onDestroy() {
-        watching = false
-        looker.shutdownNow()
         hideBar()
         super.onDestroy()
     }

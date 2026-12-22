@@ -1,3 +1,3 @@
 <resources>
-    <string name="service_description">Shows a Fill button in your browser. When you tap it, the form\'s questions and your saved details are sent to Groq, and the answers are typed in. It never presses Submit.</string>
+    <string name="service_description">Shows a Fill button while it is switched on in the app. When you tap it, the form\'s questions and your saved details are sent to Groq, and the answers are typed in. It never presses Submit.</string>
 </resources>

@@ -9,7 +9,7 @@ Fills job application forms in Chrome using your saved details and Groq.
    If Android says "Restricted setting": Settings > Apps > FormFill > ⋮ > Allow restricted settings.
 
 ## Use
-1. Open a form in Chrome (also Brave, Edge or Samsung Internet). A small **Fill** button appears only on pages with a form; tap it.
+1. Open a form in Chrome (also Brave, Edge or Samsung Internet). Switch on **Show the Fill button** in the FormFill app; a small Fill button then stays on screen until you switch it off. Tap it on a form.
 2. Check every answer, complete what was left, and submit yourself. To have your resume attached, keep it in its own folder (such as Documents/Resume) and tap **Choose your resume folder** in FormFill once. The newest PDF in that folder is attached.
 3. Typed or corrected an answer? Hold **Fill** to reuse it next time.
 

@@ -10,6 +10,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -45,6 +46,16 @@ class MainActivity : Activity() {
             column.addView(this)
         }
 
+        column.addView(Switch(this).apply {
+            text = "Show the Fill button"
+            textSize = 18f
+            isChecked = store.showButton
+            setOnCheckedChangeListener { _, on ->
+                store.showButton = on
+                val allowed = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+                if (on && allowed?.contains(packageName) != true) toast("Also turn on FormFill in accessibility settings (button below).")
+            }
+        })
         label("1. Groq API key")
         key = input(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         label("Groq model")
@@ -59,7 +70,7 @@ class MainActivity : Activity() {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_ATTACHMENT)
         }
         button("Save") { save(); toast("Saved") }
-        label("3. Turn on FormFill below. Then open any form in Chrome and tap Fill.")
+        label("3. Turn on FormFill below. Then switch on the Fill button above, open a form in Chrome and tap Fill.")
         button("Open accessibility settings") { save(); startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
 
         setContentView(ScrollView(this).apply { addView(column) })

@@ -1,6 +1,7 @@
 package com.vishy.formfill
 
 import android.content.Context
+import android.content.SharedPreferences
 import java.io.File
 
 class Store(context: Context) {
@@ -15,6 +16,12 @@ class Store(context: Context) {
     var profile: String
         get() = prefs.getString("profile", "")!!
         set(v) = prefs.edit().putString("profile", v).apply()
+    /** Whether the Fill button is on screen. */
+    var showButton: Boolean
+        get() = prefs.getBoolean(BUTTON, true)
+        set(v) = prefs.edit().putBoolean(BUTTON, v).apply()
+    fun watch(listener: SharedPreferences.OnSharedPreferenceChangeListener) = prefs.registerOnSharedPreferenceChangeListener(listener)
+
     /** The resume to attach to forms, under the name you gave it. */
     var resumeName: String
         get() = prefs.getString("resume", "")!!
@@ -28,4 +35,8 @@ class Store(context: Context) {
     /** Only changed by tests, to point at a local stand-in server. */
     val url: String
         get() = prefs.getString("url", null) ?: "https://api.groq.com/openai/v1/chat/completions"
+
+    companion object {
+        const val BUTTON = "button"
+    }
 }
