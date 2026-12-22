@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Standard fields</title>
+<style>.sr{position:absolute;opacity:0;width:1px;height:1px}.trap{position:absolute;left:-9999px}p,fieldset{margin:14px 0}</style>
+<h1>Job application</h1>
+<form onsubmit="document.title='SUBMITTED';return false">
+<h2>About you</h2>
+<p><label>Full name * <input name="name"></label></p>
+<p><label for="em">Email</label> <input id="em" type="email" required></p>
+<div><p>Phone number</p><div><input type="tel" name="ph"></div></div>
+<p><input name="current_company"></p>
+<p><label>City <input name="city" value="Already here"></label></p>
+<p><label>Date of birth <input type="date" name="dob"></label></p>
+<p><label>Start month <input type="month" name="start"></label></p>
+<p><label>Best time to call <input type="time" name="time"></label></p>
+<p><label>Years of experience <input type="number" name="years"></label></p>
+<h2>Your answers</h2>
+<p><label>Country <select name="country"><option value="">Select...</option><option value="in">India</option><option value="us">United States of America</option></select></label></p>
+<p><label>Gender <select name="gender"><option value="">Choose</option><option>Female</option><option>Male</option><option>Prefer not to say</option></select></label></p>
+<fieldset><legend>Willing to relocate?</legend><label><input type="radio" name="reloc" value="y"> Yes</label> <label><input type="radio" name="reloc" value="n"> No</label></fieldset>
+<div><p>Notice period</p><div><input class="sr" type="radio" name="np" id="n1" value="1"><label for="n1">Immediate</label> <input class="sr" type="radio" name="np" id="n2" value="2"><label for="n2">30 days</label></div></div>
+<div><p>Which languages do you know?</p><label><input type="checkbox" name="lang" value="c"> C</label> <label><input type="checkbox" name="lang" value="cpp"> C++</label> <label><input type="checkbox" name="lang" value="k"> Kotlin</label></div>
+<p><label>Why do you want this job? <textarea name="why"></textarea></label></p>
+<p>Anything else?</p><div contenteditable="true" id="rich" style="border:1px solid;min-height:30px"></div>
+<x-field></x-field>
+<p><label><input type="checkbox" name="agree" required> I declare that the information above is true</label></p>
+<p><label>Password <input type="password" name="pw"></label></p>
+<div class="trap"><label>Leave this empty <input name="trap"></label></div>
+<div style="display:none"><label>Hidden <input name="hidden"></label></div>
+<button>Submit application</button></form>
+<script>
+customElements.define("x-field", class extends HTMLElement { connectedCallback() {
+  this.attachShadow({ mode: "closed" }).innerHTML = "<p><label>LinkedIn link <input name=li></label></p>";
+  window.shadowInput = null;
+}});
+// Behaves like React: ignores "input" events unless the page's own setter was bypassed.
+const box = document.querySelector("[name=name]"), real = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+let tracked = ""; window.reactState = "";
+Object.defineProperty(box, "value", { configurable: true, get() { return real.get.call(this); }, set(v) { tracked = v; real.set.call(this, v); } });
+box.addEventListener("input", () => { const v = real.get.call(box); if (v !== tracked) { tracked = v; window.reactState = v; } });
+</script>

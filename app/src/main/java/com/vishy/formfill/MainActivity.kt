@@ -54,7 +54,9 @@ class MainActivity : Activity() {
         }
         profile = input(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE, lines = 8)
         button("Save") { save(); toast("Saved") }
-        label("3. Turn on FormFill, then open a form in your browser and tap Fill.")
+        label("3. Open a form here and tap Fill. You can also share a form link to FormFill.")
+        button("Open form browser") { save(); startActivity(Intent(this, BrowserActivity::class.java)) }
+        label("Backup: turn on FormFill to get a Fill button inside Chrome.")
         button("Open accessibility settings") { save(); startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
 
         setContentView(ScrollView(this).apply { addView(column) })

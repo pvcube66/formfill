@@ -3,8 +3,18 @@ package com.vishy.formfill
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One question found on the page. kind is "text", "radio" or "select". */
-data class Field(val id: Int, val label: String, val kind: String, val current: String)
+/** One question found on the page. The Chrome button only knows the first four parts. */
+data class Field(
+    val id: Int,
+    val label: String,
+    val kind: String,
+    val current: String,
+    val options: List<String> = emptyList(),
+    val required: Boolean = false,
+    val section: String = "",
+    val hint: String = "",
+    val max: Int = 0,
+)
 
 object Logic {
     private const val LEARNED = "# Learned from your corrections"
@@ -22,7 +32,14 @@ object Logic {
 
     fun userPrompt(profile: String, page: String, fields: List<Field>): String {
         val list = JSONArray()
-        fields.forEach { list.put(JSONObject().put("id", it.id).put("label", it.label).put("kind", it.kind)) }
+        fields.forEach { f ->
+            val o = JSONObject().put("id", f.id).put("label", f.label).put("kind", f.kind)
+            if (f.options.isNotEmpty()) o.put("options", JSONArray(f.options))
+            if (f.section.isNotEmpty()) o.put("section", f.section)
+            if (f.hint.isNotEmpty()) o.put("hint", f.hint)
+            if (f.max > 0) o.put("maxLength", f.max)
+            list.put(o)
+        }
         return "PROFILE:\n$profile\n\nPAGE: $page\n\nFIELDS:\n$list"
     }
 
@@ -44,6 +61,14 @@ object Logic {
     fun isPlaceholder(shown: String): Boolean {
         val s = shown.trim().lowercase()
         return s.isEmpty() || listOf("select", "choose", "please", "--", "—").any(s::startsWith)
+    }
+
+    /** The option that says the same thing as the wanted text, or null. Never a "close enough" one. */
+    fun sameOption(wanted: String, options: List<String>): String? {
+        options.firstOrNull { it.equals(wanted.trim(), ignoreCase = true) }?.let { return it }
+        // Ignoring punctuation can make different options equal ("C" and "C++"), so it must be unique.
+        val norm = { s: String -> s.lowercase().filter { it.isLetterOrDigit() } }
+        return options.filter { norm(it).isNotEmpty() && norm(it) == norm(wanted) }.singleOrNull()
     }
 
     /** Best dropdown option for the wanted text: exact, then one containing the other. */
