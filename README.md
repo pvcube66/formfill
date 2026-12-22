@@ -11,7 +11,6 @@
 
 <p align="center">
   <a href="#features">Features</a> ·
-  <a href="#how-it-works">How it works</a> ·
   <a href="#set-up-on-your-phone">Set up</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#build-and-test">Build</a>
@@ -32,12 +31,6 @@
 | 🧠 **Learns your corrections** | Fix an answer, then hold **Fill**. It is reused next time. |
 | 🔒 **Careful by design** | Never presses **Submit**, never ticks a legal declaration, never touches a password. |
 | 🌐 **Your own browser** | Chrome, Brave, Edge and Samsung Internet, so you stay logged in to job sites. |
-
-## How it works
-
-1. **Switch on** *Show the Fill button* in the FormFill app.
-2. **Open a form** in your browser. A small **Fill** button stays on screen.
-3. **Tap Fill**, check every answer, complete what is left, and submit it yourself.
 
 ## See it working
 
