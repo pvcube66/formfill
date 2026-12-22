@@ -157,7 +157,7 @@ class BrowserActivity : Activity() {
             thread {
                 val result = runCatching {
                     if (open.isEmpty()) return@runCatching emptyMap()
-                    val prompt = Logic.userPrompt(store.profile, page.title, open.map { it.field })
+                    val prompt = Logic.userPrompt(store.profile, "${page.title}\n${page.about}", open.map { it.field })
                     page.answers(Groq.ask(store, PageForm.systemPrompt(), prompt, json = true), store.profile)
                 }
                 runOnUiThread {
@@ -179,7 +179,11 @@ class BrowserActivity : Activity() {
     private fun put(page: PageForm, asked: Int, answers: Map<Int, Any>, started: Long) {
         if (answers.isEmpty()) return done("Your details do not answer any field on this page.")
         ask(JSONObject().put("type", "fill").put("answers", page.toFrames(answers))) { reply ->
-            val filled = PageForm.countFilled(reply)
+            val kept = PageForm.filledKeys(reply)
+            val filled = kept.size
+            if (BuildConfig.DEBUG) page.fields
+                .filter { it.field.id in answers && "${it.frame}:${it.local}" !in kept }
+                .forEach { Log.i("FormFill", "did not stick: ${it.field.kind} ${it.field.label.take(60)}") }
             Log.i("FormFill", "filled $filled of $asked in ${SystemClock.elapsedRealtime() - started} ms")
             val left = asked - filled + page.declarations()
             done("Filled $filled, left $left for you. Check the answers, then submit yourself.")

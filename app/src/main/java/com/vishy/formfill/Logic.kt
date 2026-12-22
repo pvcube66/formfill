@@ -42,7 +42,7 @@ object Logic {
             if (f.max > 0) o.put("maxLength", f.max)
             list.put(o)
         }
-        return "PROFILE:\n$profile\n\nPAGE: $page\n\nFIELDS:\n$list"
+        return "PROFILE:\n$profile\n\nTODAY: ${java.time.LocalDate.now()}\n\nPAGE: $page\n\nFIELDS:\n$list"
     }
 
     /** Answers by field id. Ignores ids that were not asked about and empty values. */

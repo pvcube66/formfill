@@ -36,7 +36,10 @@ const FormFill = { found: [] };
     if (node.nodeType === Node.TEXT_NODE) return node.data;
     if (node.nodeType !== Node.ELEMENT_NODE) return "";
     if (node.matches("select, textarea, button, script, style, noscript, svg, [hidden]")) return "";
-    return [...node.childNodes].map(textOf).join(" ");
+    // Skip messages the page is keeping hidden, such as "No results found".
+    return [...node.childNodes]
+      .filter((n) => n.nodeType !== Node.ELEMENT_NODE || getComputedStyle(n).display !== "none")
+      .map(textOf).join(" ");
   }
 
   /** The closest text before a node; stops at another control, whose text it would be. */
@@ -204,6 +207,7 @@ const FormFill = { found: [] };
         add(type === "number" ? "number" : "text", [el], textLabel(el), { hint: clean(el.placeholder) });
       }
     }
-    return { title: document.title, fields };
+    // The top of the page says which job this is and where.
+    return { title: document.title, about: clean(document.body.innerText).slice(0, 600), fields };
   };
 })();

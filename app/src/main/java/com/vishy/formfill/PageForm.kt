@@ -7,7 +7,7 @@ import org.json.JSONObject
 class PageField(val frame: Long, val local: Int, val field: Field)
 
 /** Everything our browser found on one page, across all its frames. */
-class PageForm(val title: String, val fields: List<PageField>) {
+class PageForm(val title: String, val about: String, val fields: List<PageField>) {
 
     /** Empty fields we may answer. Legal declarations are always left to the person. */
     fun fillable() = fields.filter { it.field.current.isEmpty() && it.field.kind != "file" && !isDeclaration(it.field) }
@@ -50,10 +50,20 @@ class PageForm(val title: String, val fields: List<PageField>) {
         /** Subjects the AI must not work out for itself: only answered if the profile mentions them. */
         private val STATED_ONLY = listOf(
             "visa|sponsor\\w*|work permit|work authori[sz]ation|authori[sz]ed to work|right to work|legally",
-            "non-?compete|employment agreements?|restrictions?|restrictive|notice period|convict\\w*|criminal",
+            "non-?compete|employment agreements?|restrictions?|restrictive|bond",
+            "notice period",
+            "clearance",
+            "convict\\w*|criminal",
             "(previously|ever) (worked|been employed|applied|interviewed)|former employee",
-            "salary|ctc|compensation|relocat\\w*",
-            "disab\\w*|health|medical|veteran|gender|sex|pronouns?|race|ethnic\\w*|hispanic|latin[oax]|religion|caste|marital|sexual orientation",
+            "salary|ctc|compensation",
+            "relocat\\w*",
+            "disab\\w*|health|medical",
+            "veteran",
+            "gender|sex",
+            "pronouns?",
+            "race|ethnic\\w*|hispanic|latin[oax]",
+            "religion|caste|marital",
+            "sexual orientation",
         ).map { Regex("\\b($it)\\b", RegexOption.IGNORE_CASE) }
 
         fun isUnstated(f: Field, profile: String) =
@@ -85,11 +95,13 @@ class PageForm(val title: String, val fields: List<PageField>) {
             val frames = reply.getJSONArray("frames")
             val fields = ArrayList<PageField>()
             var title = ""
+            val about = ArrayList<String>()
             for (i in 0 until frames.length()) {
                 val frame = frames.getJSONObject(i)
                 val number = frame.getLong("frameId")
                 if (number == 0L) title = frame.optString("title")
                 val found = frame.optJSONArray("fields") ?: continue
+                if (number == 0L || found.length() > 0) about.add(frame.optString("about"))
                 for (j in 0 until found.length()) {
                     val f = found.getJSONObject(j)
                     fields.add(PageField(number, f.getInt("id"), Field(
@@ -105,14 +117,18 @@ class PageForm(val title: String, val fields: List<PageField>) {
                     )))
                 }
             }
-            return PageForm(title, fields)
+            return PageForm(title, about.joinToString(" ").trim().take(1200), fields)
         }
 
         private fun JSONArray?.strings() = if (this == null) emptyList() else List(length()) { getString(it) }
 
-        fun countFilled(reply: JSONObject): Int {
+        /** Which fields kept their answer, as "frame:field". */
+        fun filledKeys(reply: JSONObject): Set<String> {
             val frames = reply.getJSONArray("frames")
-            return (0 until frames.length()).sumOf { frames.getJSONObject(it).optJSONArray("filled")?.length() ?: 0 }
+            return (0 until frames.length()).map { frames.getJSONObject(it) }.flatMap { f ->
+                val ids = f.optJSONArray("filled") ?: JSONArray()
+                (0 until ids.length()).map { "${f.getLong("frameId")}:${ids.getInt(it)}" }
+            }.toSet()
         }
 
         fun systemPrompt() = """
@@ -121,6 +137,7 @@ class PageForm(val title: String, val fields: List<PageField>) {
             Rules:
             - Never invent facts. If the profile does not answer a field, leave that field out.
             - Leave these out unless the profile states the answer in words: visa or sponsorship, work permission, contracts or legal restrictions, past dealings with this company, salary, notice period, willingness to relocate, health, disability, gender, ethnicity, religion, veteran status. Do not work them out from other facts.
+            - Work permission and visa sponsorship depend on the country of this job, shown in PAGE. If that country is unclear, or the profile does not cover it, leave the field out.
             - "radio" and "select": value is exactly one of the field's options, copied as written.
             - "combo": the same as "select". If any choice field has no options listed, give just the plain name, such as a country or city.
             - "checks": every option that applies, copied as written and joined with " | ".

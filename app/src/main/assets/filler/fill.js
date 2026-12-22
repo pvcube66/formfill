@@ -33,6 +33,34 @@
     return DATE_PARTS[kind] ? value.slice(...DATE_PARTS[kind]) : value;
   }
 
+  /** Boxes that only accept a suggestion (such as a city): type, then pick the one that matches. */
+  async function pickSuggestion(el, value) {
+    const parts = value.toLowerCase().split(",").map(clean).filter(Boolean);
+    let area = el.parentElement;
+    for (let i = 0; i < 2 && area.parentElement && !area.parentElement.matches("form, body"); i++) area = area.parentElement;
+    const before = new Set(area.querySelectorAll("*"));
+    const fits = (n) => {
+      const t = clean(n.textContent).toLowerCase();
+      return !n.matches("input, label, script, style") && n.getClientRects().length && t.length < 150 &&
+        (!before.has(n) || n.closest("[role=listbox], [class*=result], [class*=suggest], [class*=dropdown]")) &&
+        t.startsWith(parts[0]) && parts.every((p) => t.includes(p));
+    };
+    el.focus({ preventScroll: true });
+    setValue(el, parts.length > 1 ? value.split(",")[0] : value);
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true, composed: true }));
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertText" }));
+    el.dispatchEvent(new KeyboardEvent("keyup", { key: "a", bubbles: true, composed: true }));
+    for (const end = performance.now() + 2500; performance.now() < end; await wait(40)) {
+      const hits = [...area.querySelectorAll("*")].filter(fits);
+      const hit = hits.find((n) => !hits.some((o) => o !== n && n.contains(o)));
+      if (!hit) continue;
+      for (const n of ["mousedown", "mouseup", "click"]) hit.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, composed: true }));
+      break;
+    }
+    await wait(60);
+    el.blur();
+  }
+
   function attach(el, file) {
     const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
     const carrier = new DataTransfer();
@@ -84,6 +112,11 @@
       try { await put(f, value); } catch (e) { console.error("FormFill", f.kind, e); }
     }
     await wait(60); // Give the page a moment to undo or reformat.
+    for (const [id, value] of entries) {
+      const f = FormFill.found[id];
+      if (f.kind === "text" && f.els[0].matches("input") && !stuck(f, value)) await pickSuggestion(f.els[0], value);
+    }
+    await wait(20);
     return { filled: entries.filter(([id, v]) => stuck(FormFill.found[id], v)).map(([id]) => Number(id)) };
   };
 
