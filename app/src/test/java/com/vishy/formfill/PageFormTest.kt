@@ -27,6 +27,21 @@ class PageFormTest {
             page.answers(reply(4 to "c++ | kotlin | Rust", 5 to "1999-04-07"), ""))
     }
 
+    @Test fun linkBoxesComeFromYourDetails() {
+        val form = PageForm("", "", listOf(f(0, "Portfolio / GitHub / LinkedIn"), f(1, "GitHub profile"), f(2, "Referrer's LinkedIn")))
+        val me = "LinkedIn: linkedin.com/in/me\nGitHub: https://github.com/me\nPortfolio: https://me.dev"
+        val got = form.answers(reply(0 to "I like building things."), me)
+        assertEquals(mapOf(0 to "https://me.dev", 1 to "https://github.com/me"), got)
+    }
+
+    @Test fun aNumberPicksItsRange() {
+        val years = listOf("0 - 1 year (Fresher)", "1 - 3 years", "3 - 5 years", "8+ years")
+        assertEquals("1 - 3 years", Logic.inRange("2", years))
+        assertEquals("8+ years", Logic.inRange("9", years))
+        assertEquals(null, Logic.inRange("3", years))
+        assertEquals(null, Logic.inRange("two", years))
+    }
+
     @Test fun optionsMustSayTheSameThing() {
         assertNull(Logic.sameOption("Male", listOf("Female", "Other")))
         assertEquals("C", Logic.sameOption("C", listOf("C++", "C", "C#")))

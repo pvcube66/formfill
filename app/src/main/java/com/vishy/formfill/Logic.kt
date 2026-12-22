@@ -82,6 +82,17 @@ object Logic {
         return options.filter { norm(it).isNotEmpty() && norm(it) == norm(wanted) }.singleOrNull()
     }
 
+    /** The one choice such as "1 - 3 years" or "8+" that holds a plain number, or null if unclear. */
+    fun inRange(value: String, options: List<String>): String? {
+        val n = value.trim().toDoubleOrNull() ?: return null
+        return options.singleOrNull { option ->
+            val between = Regex("(\\d+(?:\\.\\d+)?)\\s*(?:-|–|to)\\s*(\\d+(?:\\.\\d+)?)").find(option)
+            val over = Regex("(\\d+(?:\\.\\d+)?)\\s*\\+").find(option)
+            if (between != null) n >= between.groupValues[1].toDouble() && n <= between.groupValues[2].toDouble()
+            else over != null && n >= over.groupValues[1].toDouble()
+        }
+    }
+
     /** Best dropdown option for the wanted text: exact, then one containing the other. */
     fun matchOption(wanted: String, options: List<String>): Int {
         val norm = { s: String -> s.lowercase().filter { it.isLetterOrDigit() } }

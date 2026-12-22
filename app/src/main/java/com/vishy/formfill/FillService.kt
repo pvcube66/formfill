@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -11,11 +12,11 @@ import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.Toast
 import java.util.concurrent.Executors
-import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -36,25 +37,55 @@ class FillService : AccessibilityService() {
     private val typed = HashMap<String, String>()
 
     private val looker = Executors.newSingleThreadScheduledExecutor()
-    private var nextLook: Future<*>? = null
+    @Volatile private var watching = false
+    private var misses = 0
+    private var lastSeen = ""
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (busy) return
-        if (rootInActiveWindow?.packageName?.toString() !in BROWSERS) {
-            nextLook?.cancel(false)
-            return hideBar()
+        if (!inBrowser()) {
+            watching = false
+            hideBar()
+        } else if (!watching) {
+            watching = true
+            look()
         }
-        // Pages change many times a second, so look once things pause, and no more than that.
-        if (nextLook?.isDone == false) return
-        nextLook = looker.schedule({
-            val form = runCatching { hands.page()?.let { ChromePage.isForm(hands.read(it).map { e -> e.snap }) } == true }.getOrDefault(false)
-            main.post { if (!busy) if (form) showBar() else hideBar() }
-        }, 700, TimeUnit.MILLISECONDS)
+    }
+
+    private fun inBrowser() = rootInActiveWindow?.packageName?.toString() in BROWSERS
+
+    /**
+     * Keeps checking while a browser is open. Pages often finish loading without telling us,
+     * so a few looks after each change were not enough on a real phone.
+     */
+    private fun look() {
+        looker.schedule({
+            if (!watching) return@schedule
+            val form = busy || runCatching {
+                // Android can keep handing back an old copy of the page.
+                if (Build.VERSION.SDK_INT >= 33) clearCache()
+                val page = hands.page() ?: return@runCatching false
+                // A cursor in a box on the page is reason enough.
+                val typing = page.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isEditable == true
+                val snaps = if (typing) emptyList() else hands.read(page).map { it.snap }
+                val form = typing || ChromePage.isForm(snaps)
+                if (BuildConfig.DEBUG) "typing=$typing elements=${snaps.size} form=$form".let { if (it != lastSeen) { lastSeen = it; record(it) } }
+                form
+            }.getOrElse { Log.e(TAG, "look failed", it); false }
+            main.post {
+                if (!watching || busy) return@post
+                // One empty-looking read while a page redraws should not make the button blink.
+                misses = if (form) 0 else misses + 1
+                if (form) showBar() else if (misses > 1) hideBar()
+            }
+            look()
+        }, 1, TimeUnit.SECONDS)
     }
 
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        watching = false
         looker.shutdownNow()
         hideBar()
         super.onDestroy()
@@ -123,9 +154,12 @@ class FillService : AccessibilityService() {
         }
     }
 
+    /** Debug builds only. */
+    private fun record(line: String) = java.io.File(filesDir, "dbg.txt").appendText(line + "\n")
+
     private fun fill(): String {
         val started = SystemClock.elapsedRealtime()
-        fun lap(what: String) { if (BuildConfig.DEBUG) Log.i(TAG, "$what at ${SystemClock.elapsedRealtime() - started} ms") }
+        fun lap(what: String) { if (BuildConfig.DEBUG) { Log.i(TAG, "$what at ${SystemClock.elapsedRealtime() - started} ms"); record(what) } }
         val store = Store(this)
         check(store.profile.isNotBlank()) { "Add your details in the FormFill app first." }
         val page = checkNotNull(hands.page()) { "No web page found. Scroll a little and try again." }
@@ -142,7 +176,7 @@ class FillService : AccessibilityService() {
 
         val answers = if (open.isEmpty()) emptyMap() else form.ask(store)
         lap("answered ${answers.size}")
-        if (BuildConfig.DEBUG) found.forEach { Log.i(TAG, "field ${it.field.id} ${it.field.kind} [${it.field.label.take(70)}] has=${it.field.current.take(20)} answer=${answers[it.field.id]?.take(40)}") }
+        if (BuildConfig.DEBUG) found.forEach { record("field ${it.field.id} ${it.field.kind} [${it.field.label.take(90)}] has=${it.field.current.take(20)} answer=${answers[it.field.id]?.take(60)}") }
 
         typed.clear()
         /** Real options of dropdowns where the first answer did not match any. */
@@ -174,6 +208,11 @@ class FillService : AccessibilityService() {
         put(answers)
 
         // Now that those lists have been open, ask again with their real options.
+        // "2" means the "1 - 3 years" choice, which needs no second question.
+        val ranged = unmatched.mapNotNull { (id, options) -> answers[id]?.let { Logic.inRange(it, options) }?.let { id to it } }.toMap()
+        unmatched.keys.removeAll(ranged.keys)
+        put(ranged)
+
         if (unmatched.isNotEmpty()) {
             val second = PageForm(title, about, form.fields.filter { it.id in unmatched }
                 .map { it.copy(options = unmatched.getValue(it.id)) })
@@ -182,6 +221,23 @@ class FillService : AccessibilityService() {
         }
 
         hands.letGo()
+        // Text meant for one box has turned up in another on a real phone, so read every box back.
+        fun strays() = found.filter { it.field.label in typed && it.field.kind in setOf("text", "number", "long") }.filter {
+            val shown = hands.textOf(elements[it.at[0]].node)
+            shown != typed.getValue(it.field.label) && shown in typed.values
+        }
+        Thread.sleep(300)
+        for (f in strays()) {
+            lap("wrong text in ${f.field.label.take(40)}, typing again")
+            hands.type(elements[f.at[0]].node, typed.getValue(f.field.label))
+            Thread.sleep(300)
+        }
+        for (f in strays()) {
+            hands.type(elements[f.at[0]].node, "")
+            typed.remove(f.field.label)
+        }
+        hands.letGo()
+
         // Some boxes empty themselves unless a suggestion is picked.
         for (f in found.filter { it.field.kind in setOf("text", "number", "long") && it.field.label in typed }) {
             val node = elements[f.at[0]].node
@@ -193,7 +249,7 @@ class FillService : AccessibilityService() {
         hands.letGo()
         val left = found.count { it.field.current.isEmpty() } - typed.size
         // Last, because some sites change the form once they have read a resume.
-        val latest = attachAt == null || refreshResume(this, store)
+        val latest = attachAt == null || store.resumeSource.isEmpty() || refreshResume(this, store)
         val resume = when {
             attachAt == null -> ""
             publishResume(this, store) && hands.attach(elements[attachAt].node, store.resumeName) -> if (latest) " Resume attached." else " Attached your last saved resume; choose your resume folder again in FormFill."

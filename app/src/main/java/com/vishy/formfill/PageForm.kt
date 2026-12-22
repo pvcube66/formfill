@@ -18,7 +18,7 @@ class PageForm(val title: String, val about: String, val fields: List<Field>) {
                 val honest = if (f.kind == "long") onlyKnownNumbers(value, profile + " " + f.label) else value
                 check(f, honest)?.let { id to it }
             }
-            .toMap()
+            .toMap() + fillable().mapNotNull { f -> link(f, profile)?.let { f.id to it } }
     }
 
     /** Gets answers from Groq and checks them. Blocking. */
@@ -89,6 +89,22 @@ class PageForm(val title: String, val about: String, val fields: List<Field>) {
         }
 
         private val EXTRA = Regex("additional information|anything else|cover letter|comments|adjustments|accommodation", RegexOption.IGNORE_CASE)
+        private val PROFILES = Regex("portfolio|github|linkedin", RegexOption.IGNORE_CASE)
+        private val SOMEONE_ELSE = Regex("refer|company|manager|recruiter", RegexOption.IGNORE_CASE)
+
+        /**
+         * A box for your own portfolio, GitHub or LinkedIn gets the link straight from your details,
+         * never from the AI. A box naming several gets the first one you have.
+         */
+        fun link(f: Field, profile: String): String? {
+            if (f.kind != "text" || SOMEONE_ELSE.containsMatchIn(f.label)) return null
+            return PROFILES.findAll(f.label).firstNotNullOfOrNull { name ->
+                val found = Regex("^${name.value}\\s*:\\s*(\\S+\\.\\S+)", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE))
+                    .findAll(profile).map { it.groupValues[1] }.toList()
+                found.lastOrNull { "://" in it } ?: found.firstOrNull()?.let { "https://$it" }
+            }
+        }
+
         private val SHAPES = mapOf(
             "date" to Regex("\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])"),
             "month" to Regex("\\d{4}-(0[1-9]|1[0-2])(-\\d\\d)?"),

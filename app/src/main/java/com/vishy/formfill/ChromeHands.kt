@@ -332,7 +332,7 @@ class ChromeHands(private val service: AccessibilityService, private val letTouc
         if (!tap(button)) return false
         // Some phones first ask where the file should come from.
         wait(4000) {
-            named(name) ?: run { (named("Files") ?: named("File Manager") ?: named("Documents"))?.let(::tap); null }
+            named(name) ?: run { (named("FormFill") ?: named("Files") ?: named("File Manager") ?: named("Documents"))?.let(::tap); null }
         }
         for (turn in 1..3) {
             // The list moves while it loads, so let it settle and find the file again. The newest is listed first.
