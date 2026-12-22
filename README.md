@@ -1,31 +1,93 @@
-<h1 align="center">FormFill</h1>
+<p align="center">
+  <img src="docs/logo.svg" width="96" alt="FormFill logo">
+</p>
 
-<p align="center"><b>Fill job application forms in your own Chrome, in one tap.</b><br>
-An Android app that reads the form on screen, answers it from <i>your</i> details using Groq, and leaves Submit to you.</p>
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="Licence: MIT"></a>
+  <img src="https://img.shields.io/badge/Android-9%2B-3DDC84.svg?logo=android&logoColor=white" alt="Android 9 or later">
+  <img src="https://img.shields.io/badge/Kotlin-7F52FF.svg?logo=kotlin&logoColor=white" alt="Written in Kotlin">
+  <img src="https://img.shields.io/badge/AI-Groq-F55036.svg" alt="Uses Groq">
+</p>
 
-<p align="center"><img src="docs/demo.gif" width="300" alt="Tapping Fill completes a job application form"></p>
+---
 
-| Before | After one tap | The app |
-|:---:|:---:|:---:|
-| <img src="docs/form-before.png" width="260" alt="Empty form"> | <img src="docs/form-after.png" width="260" alt="Filled form, declaration left unticked"> | <img src="docs/app.png" width="260" alt="FormFill settings screen"> |
+# FormFill
 
-<sub>Real captures from an Android emulator, using a made-up person and the demo form in `practice/demo.html`.</sub>
+**Open-source, one-tap job application filling for Android.**
 
-## What it does
+FormFill reads the form open in your own Chrome, answers it from your saved details using your own Groq key, fills every kind of box, attaches your newest resume and leaves **Submit** to you. An open-source take on browser autofill agents, built for job hunting on a phone.
 
-- **Fills the whole page**, including parts off screen: text, numbers, dates, dropdowns, radio buttons, checkboxes.
-- **Writes the long answers**, such as "Why do you want this job?", from your experience.
-- **Attaches your newest resume** when the form asks for one.
-- **Learns your corrections**: hold **Fill** to reuse what you typed.
-- **Works in the browser you already use**, so you stay logged in: Chrome, Brave, Edge, Samsung Internet.
+**[Screenshots](#-screenshots)** · **[Quick Start](#-quick-start)** · **[Set up](#-set-up-on-your-phone)** · **[Privacy](#-privacy)** · **[Limits](#-limits)**
 
-## What it never does
+---
 
-- Press **Submit**.
-- Tick a legal declaration or touch a password.
-- Answer visa, salary, criminal record and similar questions unless your details cover them.
+## 📸 Screenshots
 
-## Set up
+Click any screenshot for the full-size view.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/demo.gif"><img src="docs/demo.gif" width="70%" alt="Tapping Fill completes a form"></a><br>
+      <sub><b>Fill</b>: one tap, whole page</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/app.png"><img src="docs/app.png" width="70%" alt="FormFill settings screen"></a><br>
+      <sub><b>Your details</b>: key, details, resume folder and the on/off switch</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/form-before.png"><img src="docs/form-before.png" width="70%" alt="Empty job application form"></a><br>
+      <sub><b>Before</b>: an empty application</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/form-after.png"><img src="docs/form-after.png" width="70%" alt="Filled form with the declaration left unticked"></a><br>
+      <sub><b>After</b>: filled, with the declaration left for you</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Real captures from an Android emulator, using a made-up person and the demo form in <code>practice/demo.html</code>.</sub>
+
+---
+
+## 🚀 Quick Start
+
+```sh
+git clone https://github.com/pvcube66/formfill.git
+cd formfill
+./gradlew assembleRelease
+adb install app/build/outputs/apk/release/app-release.apk
+```
+
+Needs JDK 17, the Android SDK (platform 36) and a phone with debugging on.
+
+---
+
+## ✍️ Fills the whole form
+
+Text, numbers, dates, dropdowns, radio buttons and checkboxes, including parts off screen. Long answers such as "Why do you want this job?" are written from your experience.
+
+## 📄 Resume and links
+
+Attaches the newest PDF in the folder you choose. Portfolio, GitHub and LinkedIn boxes get the links straight from your details.
+
+## 🧠 Learns your corrections
+
+Fix an answer, then hold **Fill**. It is reused next time.
+
+## 🔒 Careful by design
+
+It never presses **Submit**, ticks a legal declaration or touches a password. Visa, salary, criminal record and similar questions are answered only if your details cover them.
+
+## 🌐 Your own browser
+
+Works in Chrome, Brave, Edge and Samsung Internet, so you stay logged in to job sites.
+
+---
+
+## 📱 Set up on your phone
 
 You need an Android 9+ phone (Android 10+ for resume attaching) and a free [Groq API key](https://console.groq.com/keys).
 
@@ -47,7 +109,7 @@ You need an Android 9+ phone (Android 10+ for resume attaching) and a free [Groq
 4. **Choose your resume folder** (optional), for example `Documents/Resume`. The newest PDF in it gets attached.
 5. **Turn on FormFill** under Settings > Accessibility.
 
-## Use
+### Use
 
 1. Switch on **Show the Fill button** in the app.
 2. Open a form in your browser and tap **Fill**.
@@ -55,14 +117,25 @@ You need an Android 9+ phone (Android 10+ for resume attaching) and a free [Groq
 
 Switch the button off when you are done.
 
-## Privacy
+---
+
+## 🛡️ Privacy
 
 - When you tap **Fill**, the form's questions, page title and your saved details are sent to Groq. Nothing is sent otherwise.
 - Your key, details and resume are stored in the app's private storage on your phone, with Android backup turned off.
 - Your resume file goes only to the form you attach it to.
 - The accessibility permission lets an app read and control the screen. FormFill uses it to read and fill the page when you tap Fill; read the code if you want to check.
 
-## Troubleshooting
+---
+
+## 🛠️ Tech stack
+
+- Kotlin, native Android, no web view
+- Android Accessibility Service to read and fill the page
+- Groq: `openai/gpt-oss-120b` to answer, `qwen/qwen3.8-27b` to check and retry
+- Gradle
+
+## 🩹 Troubleshooting
 
 | Problem | Try |
 |---|---|
@@ -71,14 +144,14 @@ Switch the button off when you are done.
 | Button shows but does nothing (seen on Xiaomi) | Settings > Apps > FormFill: turn on **Autostart** and set Battery saver to **No restrictions**. Not yet confirmed to cure it |
 | A form takes a while | Groq's free plan has a per-minute limit, so FormFill waits and retries |
 
-## Limits
+## 🚧 Limits
 
 - One page at a time: tap **Next** yourself, then **Fill** again.
 - Month, week and time boxes are yours to do.
 - Some custom dropdowns are missed, so always check the result.
 - Tried on the practice forms, live Greenhouse and Lever forms, and one real Xiaomi phone. Not yet tried on Workday, Naukri, Google or Microsoft Forms, or government portals.
 
-## Build
+## 🔨 Build and test
 
 Needs JDK 17 and the Android SDK (platform 36).
 
@@ -97,6 +170,10 @@ adb reverse tcp:8765 tcp:8765      # then open http://localhost:8765/demo.html o
 python3 practice/fake_groq.py      # optional stand-in for Groq
 ```
 
-## Licence
+## Contributing
 
-[MIT](LICENSE)
+Issues and pull requests are welcome.
+
+## License
+
+This repository's source code is available under the [MIT licence](LICENSE).
